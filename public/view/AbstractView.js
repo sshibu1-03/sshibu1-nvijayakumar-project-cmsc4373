@@ -1,3 +1,5 @@
+import { currentUser } from "../Controller/firebase_auth.js";
+
 // common super class for all views classes
 export class AbstractView {
 
@@ -17,6 +19,10 @@ export class AbstractView {
 
     // update the view to reflect the updated model
     async render() {
+        if (!currentUser) {
+            this.parentElement.innerHTML = "<h1>Access Denied</h1>";
+            return;
+        }
         this.parentElement.innerHTML = "";
         //update the view to updated model
         const elements = await this.updateView();

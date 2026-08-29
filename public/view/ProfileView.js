@@ -1,4 +1,5 @@
 import { AbstractView } from "./AbstractView.js";
+import { currentUser } from "../Controller/firebase_auth.js";
 
 export class ProfileView extends AbstractView {
     // instance variables 
@@ -9,14 +10,26 @@ export class ProfileView extends AbstractView {
     }
 
     async onMount() {
+        if (!currentUser) {
+            this.parentElement.innerHTML = '<h1>Access Denied</H1>';
+            return;
+        }
         console.log("ProfileView.onMount() called");
     }
 
     async updateView() {
-        console.log("ProfileView.updateView() called");
-        const div = document.createElement("div");
-        div.innerHTML = "Profile view"
-        return div;
+        console.log('ProfileView.updateView() called');
+
+        const viewWrapper = document.createElement('div');
+
+        viewWrapper.innerHTML = `
+        <h1>Profile</h1>
+        <p>Welcome to your profile page.</p>
+        <p>Email: ${currentUser.email}</p>
+        <p> User UID: ${currentUser.uid}</p>
+    `;
+
+        return viewWrapper;
     }
 
     async attachEvents() {
@@ -24,6 +37,10 @@ export class ProfileView extends AbstractView {
     }
 
     async onLeave() {
+        if (!currentUser) {
+            this.parentElement.innerHTML = '<h1>Access Denied</H1>';
+            return;
+        }
         console.log("ProfileView.onLeave() called");
     }
 }

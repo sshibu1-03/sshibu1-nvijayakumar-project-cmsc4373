@@ -1,4 +1,5 @@
 import { AbstractView } from "./AbstractView.js";
+import { currentUser } from "../Controller/firebase_auth.js";
 
 export class HomeView extends AbstractView {
     // instance variables 
@@ -9,6 +10,10 @@ export class HomeView extends AbstractView {
     }
 
     async onMount() {
+        if (!currentUser) {
+            this.parentElement.innerHTML = '<h1>Access Denied</H1>';
+            return;
+        }
         console.log("HomeView.onMount() called");
     }
 
@@ -47,6 +52,10 @@ export class HomeView extends AbstractView {
     }
 
     async onLeave() {
+        if (!currentUser) {
+            this.parentElement.innerHTML = '<h1>Access Denied</H1>';
+            return;
+        }
         console.log("HomeView.onLeave() called");
     }
 }
