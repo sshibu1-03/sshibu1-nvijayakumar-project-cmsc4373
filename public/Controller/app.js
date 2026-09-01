@@ -8,8 +8,8 @@ import { startSpinner, stopSpinner } from "../view/util.js";
 
 
 
-document.getElementById("appHeader").textContent = "Cloud Web Template";
-document.title = "App Template";
+document.getElementById("appHeader").textContent = "Play TicTacToe!";
+document.title = "TicTacToe";
 
 const routes = [
     { path: "/", view: HomeView, controller: HomeController },
