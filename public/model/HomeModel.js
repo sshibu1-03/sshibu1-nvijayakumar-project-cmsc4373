@@ -1,15 +1,8 @@
 export class HomeModel {
-    numberList = [];
-
-    getNumberList() {
-        return this.numberList;
-    }
-
-    addNumber(number) {
-        this.numberList.push(number);
-    }
+    // Dashboard information will go here when Firestore is connected.
 
     reset() {
-        this.numberList = [];
+        // Called by firebase_auth.js when the student logs out.
+        // No dashboard data needs to be cleared yet.
     }
 }

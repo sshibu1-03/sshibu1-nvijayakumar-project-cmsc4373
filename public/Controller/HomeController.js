@@ -1,24 +1,21 @@
 import { HomeModel } from "../model/HomeModel.js";
 
+// Keep the shared model because Firebase resets it after logout.
 export const glHomeModel = new HomeModel();
 
 export class HomeController {
     // instance variables
     model = null;
     view = null;
+
     constructor() {
-        this.model = glHomeModel
-        this.onClickGenerateDataButton = this.onClickGenerateDataButton.bind(this);
+        this.model = glHomeModel;
     }
 
     setView(view) {
         this.view = view;
     }
 
-    onClickGenerateDataButton() {
-        // generate random numbers between 1 and 100 
-        const randomNumber = Math.floor(Math.random() * 100) + 1;
-        this.model.addNumber(randomNumber);
-        this.view.render();
-    }
+    // Later we will load actual assignment counts from Firestore.
+    // The old Lab 2 number generator is no longer needed.
 }
