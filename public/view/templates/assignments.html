@@ -37,9 +37,8 @@
     </div>
 </div>
 
-<!-- No example assignments are shared between accounts. -->
 <div class="card shadow-sm mb-4">
-    <div class="card-body p-4 text-body-secondary">No assignments yet.</div>
+    <div id="assignmentList" class="card-body p-4 text-body-secondary"></div>
 </div>
 
 <!-- Assignment form layout; saving will be added in AssignmentController. -->
@@ -69,7 +68,7 @@
                             <div class="col-md-6">
                                 <label for="assignmentCourse" class="form-label">Course</label>
                                 <select id="assignmentCourse" class="form-select" disabled>
-                                    <option>Select a course</option>
+                                    <option value="" disabled selected>Select a course</option>
                                 </select>
                             </div>
 
@@ -141,7 +140,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary"
                     data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" disabled>
+                <button id="saveAssignmentBtn" type="button" class="btn btn-primary">
                     Save Assignment
                 </button>
             </div>
