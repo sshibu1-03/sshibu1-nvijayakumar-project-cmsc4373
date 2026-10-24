@@ -54,6 +54,7 @@ export class AssignmentView extends AbstractView {
             document.getElementById("assignmentPriority").value = a?.priority ?? "Medium";
             document.getElementById("assignmentStatus").value = a?.status ?? "Not Started";
             document.getElementById("assignmentDescription").value = a?.description ?? "";
+            document.getElementById("assignmentFile").value = "";
         });
 
         // Save the assignment to Firestore when the Save button is clicked
@@ -123,7 +124,8 @@ export class AssignmentView extends AbstractView {
             dueDate: new Date(dateValue + "T00:00"), // local time, not UTC
             priority: document.getElementById("assignmentPriority").value,
             status: document.getElementById("assignmentStatus").value,
-            description: document.getElementById("assignmentDescription").value
+            description: document.getElementById("assignmentDescription").value,
+            file: document.getElementById("assignmentFile").files[0] ?? null
         };
 
         await this.controller.saveAssignment(currentUser.uid, assignment, this.editingId);
