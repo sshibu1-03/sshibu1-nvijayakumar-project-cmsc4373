@@ -1,6 +1,6 @@
 import { HomeModel } from "../model/HomeModel.js";
 
-// Keep the shared model because Firebase resets it after logout.
+// The login listener calls reset() when the user logs out.
 export const glHomeModel = new HomeModel();
 
 export class HomeController {
@@ -16,6 +16,8 @@ export class HomeController {
         this.view = view;
     }
 
-    // Later we will load actual assignment counts from Firestore.
-    // The old Lab 2 number generator is no longer needed.
+    // Request dashboard information from the model.
+    async getDashboard(uid) {
+        return await this.model.getDashboard(uid);
+    }
 }

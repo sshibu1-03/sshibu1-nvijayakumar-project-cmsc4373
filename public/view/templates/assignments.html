@@ -2,26 +2,36 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 mb-4">
     <div>
         <h2 class="mb-1">Assignments</h2>
-        <p class="text-body-secondary mb-0">See your work and upcoming deadlines.</p>
+        <p class="text-body-secondary mb-0">
+            See your work and upcoming deadlines.
+        </p>
     </div>
 
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal"
-        data-bs-target="#assignmentModal">+ New Assignment</button>
+    <button type="button" class="btn btn-primary"
+        data-bs-toggle="modal" data-bs-target="#assignmentModal">
+        + New Assignment
+    </button>
 </div>
 
-<!-- Filters will be enabled when saved assignments are loaded. -->
+<!-- Filters for saved assignments -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <label for="courseFilter" class="form-label">Course</label>
-        <select id="courseFilter" class="form-select" disabled>
-            <option>All Courses</option>
+        <label for="courseFilter" class="form-label">
+            Course
+        </label>
+
+        <select id="courseFilter" class="form-select">
+            <option value="">All Courses</option>
         </select>
     </div>
 
     <div class="col-md-4">
-        <label for="statusFilter" class="form-label">Status</label>
-        <select id="statusFilter" class="form-select" disabled>
-            <option>All</option>
+        <label for="statusFilter" class="form-label">
+            Status
+        </label>
+
+        <select id="statusFilter" class="form-select">
+            <option value="">All</option>
             <option>Not Started</option>
             <option>In Progress</option>
             <option>Done</option>
@@ -29,57 +39,111 @@
     </div>
 
     <div class="col-md-4">
-        <label for="sortOrder" class="form-label">Sort</label>
-        <select id="sortOrder" class="form-select" disabled>
-            <option>Due Date</option>
-            <option>Priority</option>
+        <label for="sortOrder" class="form-label">
+            Sort
+        </label>
+
+        <select id="sortOrder" class="form-select">
+            <option value="due">Due Date (Soonest)</option>
+            <option value="latest">Due Date (Latest)</option>
+            <option value="priority">Priority</option>
         </select>
     </div>
 </div>
 
-<div class="card shadow-sm mb-4">
-    <div id="assignmentList" class="card-body p-4 text-body-secondary"></div>
+<!-- Assignment messages -->
+<div id="assignmentMessage"
+    class="alert alert-danger d-none"
+    role="status">
 </div>
 
-<!-- Assignment form layout; saving will be added in AssignmentController. -->
-<div class="modal fade" id="assignmentModal" tabindex="-1"
-    aria-labelledby="assignmentModalLabel" aria-hidden="true">
+<!-- AssignmentView.js displays the assignment rows here. -->
+<div class="card shadow-sm mb-4">
+    <div id="assignmentList"
+        class="card-body px-4 py-2">
+    </div>
+</div>
+
+<!-- Add/Edit Assignment form -->
+<div class="modal fade"
+    id="assignmentModal"
+    tabindex="-1"
+    aria-labelledby="assignmentModalLabel"
+    aria-hidden="true">
 
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
+
             <div class="modal-header">
-                <h5 class="modal-title" id="assignmentModalLabel">New Assignment</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
+                <h5 class="modal-title" id="assignmentModalLabel">
+                    New Assignment
+                </h5>
+
+                <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close">
+                </button>
             </div>
 
             <div class="modal-body p-4">
+
+                <div id="assignmentSaveError"
+                    class="alert alert-danger d-none"
+                    role="alert">
+                </div>
+
                 <div class="row g-4">
 
-                    <!-- Assignment fields -->
+                    <!-- Assignment information -->
                     <div class="col-lg-7">
                         <div class="row g-3">
+
                             <div class="col-md-6">
-                                <label for="assignmentTitle" class="form-label">Title</label>
-                                <input id="assignmentTitle" class="form-control"
+                                <label for="assignmentTitle"
+                                    class="form-label">
+                                    Title
+                                </label>
+
+                                <input id="assignmentTitle"
+                                    class="form-control"
                                     placeholder="Assignment name">
                             </div>
 
                             <div class="col-md-6">
-                                <label for="assignmentCourse" class="form-label">Course</label>
-                                <select id="assignmentCourse" class="form-select" disabled>
-                                    <option value="" disabled selected>Select a course</option>
+                                <label for="assignmentCourse"
+                                    class="form-label">
+                                    Course
+                                </label>
+
+                                <select id="assignmentCourse"
+                                    class="form-select"
+                                    disabled>
+                                    <option value="">
+                                        Select a course
+                                    </option>
                                 </select>
                             </div>
 
                             <div class="col-md-6">
-                                <label for="assignmentDueDate" class="form-label">Due Date</label>
-                                <input id="assignmentDueDate" class="form-control" type="date">
+                                <label for="assignmentDueDate"
+                                    class="form-label">
+                                    Due Date
+                                </label>
+
+                                <input id="assignmentDueDate"
+                                    class="form-control"
+                                    type="date">
                             </div>
 
                             <div class="col-md-6">
-                                <label for="assignmentPriority" class="form-label">Priority</label>
-                                <select id="assignmentPriority" class="form-select">
+                                <label for="assignmentPriority"
+                                    class="form-label">
+                                    Priority
+                                </label>
+
+                                <select id="assignmentPriority"
+                                    class="form-select">
                                     <option>Low</option>
                                     <option selected>Medium</option>
                                     <option>High</option>
@@ -87,8 +151,13 @@
                             </div>
 
                             <div class="col-12">
-                                <label for="assignmentStatus" class="form-label">Status</label>
-                                <select id="assignmentStatus" class="form-select">
+                                <label for="assignmentStatus"
+                                    class="form-label">
+                                    Status
+                                </label>
+
+                                <select id="assignmentStatus"
+                                    class="form-select">
                                     <option>Not Started</option>
                                     <option>In Progress</option>
                                     <option>Done</option>
@@ -96,29 +165,85 @@
                             </div>
 
                             <div class="col-12">
-                                <label for="assignmentDescription" class="form-label">Description</label>
+                                <label for="assignmentDescription"
+                                    class="form-label">
+                                    Description
+                                </label>
+
                                 <textarea id="assignmentDescription"
-                                    class="form-control" rows="3"></textarea>
+                                    class="form-control"
+                                    rows="3"></textarea>
                             </div>
 
+                            <!-- Firebase Storage attachment -->
                             <div class="col-12">
-                                <label for="assignmentFile" class="form-label">Upload File</label>
-                                <input id="assignmentFile" class="form-control" type="file" accept=".pdf,image/*">
+                                <label for="assignmentFile"
+                                    class="form-label">
+                                    Upload or replace attachment
+                                </label>
+
+                                <input id="assignmentFile"
+                                    class="form-control"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
+
+                                <div class="form-text">
+                                    PDF or image, up to 5 MB.
+                                </div>
                             </div>
 
+                            <!-- Existing attachment controls -->
+                            <div id="currentFileSection"
+                                class="col-12 d-none">
+
+                                <div class="border rounded p-3">
+                                    <p class="small fw-semibold mb-2">
+                                        Current attachment
+                                    </p>
+
+                                    <p id="currentFileName"
+                                        class="small text-break mb-2">
+                                    </p>
+
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button id="viewCurrentFileBtn"
+                                            type="button"
+                                            class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </button>
+
+                                        <button id="downloadCurrentFileBtn"
+                                            type="button"
+                                            class="btn btn-sm btn-outline-primary">
+                                            Download
+                                        </button>
+
+                                        <button id="removeCurrentFileBtn"
+                                            type="button"
+                                            class="btn btn-sm btn-outline-danger">
+                                            Remove file
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Gemini integration comes in the final phase. -->
                             <div class="col-12">
-                                <button type="button" class="btn btn-outline-primary" disabled>
+                                <button type="button"
+                                    class="btn btn-outline-primary"
+                                    disabled>
                                     Generate AI Plan
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Study plan layout -->
+                    <!-- Study-plan layout -->
                     <div class="col-lg-5">
                         <div class="card bg-body-tertiary h-100">
                             <div class="card-body">
                                 <h5>AI Study Plan</h5>
+
                                 <ol class="ps-3">
                                     <li>Review instructions</li>
                                     <li>Break work into sections</li>
@@ -126,8 +251,10 @@
                                     <li>Check the rubric</li>
                                     <li>Submit before due date</li>
                                 </ol>
+
                                 <button type="button"
-                                    class="btn btn-outline-secondary" disabled>
+                                    class="btn btn-outline-secondary"
+                                    disabled>
                                     Save Plan
                                 </button>
                             </div>
@@ -137,12 +264,19 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary"
-                    data-bs-dismiss="modal">Close</button>
-                <button id="saveAssignmentBtn" type="button" class="btn btn-primary">
+                <button type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                <button id="saveAssignmentBtn"
+                    type="button"
+                    class="btn btn-primary">
                     Save Assignment
                 </button>
             </div>
+
         </div>
     </div>
 </div>

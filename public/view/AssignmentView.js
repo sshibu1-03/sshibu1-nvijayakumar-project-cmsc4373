@@ -1,156 +1,818 @@
 import { AbstractView } from "./AbstractView.js";
 import { currentUser } from "../Controller/firebase_auth.js";
+import { ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
+import { storage } from "../Controller/firebase_storage.js";
 
 export class AssignmentView extends AbstractView {
     // instance variables
     controller = null;
+    assignments = [];
+    courses = [];
+    userId = null;
+    editingId = null;
+    loadError = "";
+    busyFiles = new Set();
 
     constructor(controller) {
         super();
         this.controller = controller;
     }
 
-    async onMount() {
-        // Only logged-in students can access this view.
-        if (!currentUser) {
-            this.parentElement.innerHTML = '<h1>Access Denied</h1>';
-            return;
-        }
+    getDate(value) {
+        if (value?.toDate) return value.toDate();
+        if (value instanceof Date) return value;
+        return value ? new Date(value) : null;
+    }
 
-        console.log("AssignmentView.onMount() called");
+    dateForInput(value) {
+        const date = this.getDate(value);
+        if (!date || Number.isNaN(date.getTime())) return "";
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    async onMount() {
+        if (!currentUser) return;
+        this.userId = currentUser.uid;
+
+        try {
+            [this.assignments, this.courses] = await Promise.all([
+                this.controller.getAssignments(this.userId),
+                this.controller.getCourses(this.userId)
+            ]);
+            this.loadError = "";
+
+        } catch (error) {
+            console.error("Loading assignments failed:", error);
+            this.loadError =
+                "Could not load assignments. Check Firebase permissions.";
+        }
     }
 
     async updateView() {
-        console.log("AssignmentView.updateView() called");
+        const wrapper = document.createElement("div");
 
-        const viewWrapper = document.createElement("div");
+        const response = await fetch(
+            "/view/templates/assignments.html",
+            { cache: "no-store" }
+        );
 
-        // Load the Assignments Bootstrap template.
-        const response = await fetch("/view/templates/assignments.html", {
-            cache: "no-store"
-        });
+        if (!response.ok) {
+            throw new Error("Could not load assignments.html");
+        }
 
-        viewWrapper.innerHTML = await response.text();
-
-        return viewWrapper;
+        wrapper.innerHTML = await response.text();
+        return wrapper;
     }
 
-    attachEvents() {
-        // Bootstrap opens the modal; reload course options each time it opens
-        const modal = document.getElementById("assignmentModal");
-        // Load courses, then fill the form for Edit or clear it for New.
-        modal.addEventListener("show.bs.modal", async (event) => {
-            await this.loadCourseOptions();
+    showMessage(text, type = "danger", inModal = false) {
+        const id = inModal
+            ? "#assignmentSaveError"
+            : "#assignmentMessage";
 
-            const id = event.relatedTarget?.dataset.id;
-            const a = this.assignments?.find(item => item.id === id);
-            this.editingId = a ? a.id : null;
+        const element = this.parentElement.querySelector(id);
+        if (!element) return;
 
-            document.getElementById("assignmentModalLabel").textContent = a ? "Edit Assignment" : "New Assignment";
-            document.getElementById("assignmentTitle").value = a?.title ?? "";
-            document.getElementById("assignmentCourse").value = a?.courseId ?? "";
-            // en-CA gives YYYY-MM-DD in the user's local timezone (toISOString uses UTC, which can shift the date)
-            document.getElementById("assignmentDueDate").value = a ? a.dueDate.toDate().toLocaleDateString("en-CA") : "";
-            document.getElementById("assignmentPriority").value = a?.priority ?? "Medium";
-            document.getElementById("assignmentStatus").value = a?.status ?? "Not Started";
-            document.getElementById("assignmentDescription").value = a?.description ?? "";
-            document.getElementById("assignmentFile").value = "";
-        });
+        element.className = `alert alert-${type}`;
+        element.textContent = text;
+        element.classList.toggle("d-none", !text);
 
-        // Save the assignment to Firestore when the Save button is clicked
-        const saveBtn = document.getElementById("saveAssignmentBtn");
-        saveBtn.addEventListener("click", () => this.onSaveAssignment());
+        return element;
+    }
 
-        // Shows the list of assignments when the page loads
+    hasAttachment(assignment) {
+        return Boolean(
+            assignment?.filePath || assignment?.fileURL
+        );
+    }
+
+    async refreshAssignments() {
+        this.assignments =
+            await this.controller.getAssignments(this.userId);
+
         this.renderAssignments();
     }
 
-    async renderAssignments() {
-        const list = document.getElementById("assignmentList");
+    showCurrentFile(assignment) {
+        const root = this.parentElement;
+        const section = root.querySelector("#currentFileSection");
 
-        const assignments = await this.controller.getAssignments(currentUser.uid);
-        this.assignments = assignments;
+        if (!section) return;
 
-        const courses = await this.controller.getCourses(currentUser.uid);
+        section.classList.toggle(
+            "d-none",
+            !this.hasAttachment(assignment)
+        );
 
-        // Look up course names by id so each assignment can show its course.
-        const courseNames = {};
-        courses.forEach(course => courseNames[course.id] = course.courseCode);
+        if (!this.hasAttachment(assignment)) return;
 
-        list.innerHTML = "";
+        root.querySelector("#currentFileName").textContent =
+            assignment.fileName || "Attached file";
 
-        if (assignments.length === 0) {
-            list.innerHTML = '<div class="card shadow-sm"><div class="card-body p-4 text-body-secondary">No assignments yet.</div></div>';
+        root.querySelector("#viewCurrentFileBtn").onclick =
+            () => this.onFileAction(assignment.id, "view");
+
+        root.querySelector("#downloadCurrentFileBtn").onclick =
+            () => this.onFileAction(assignment.id, "download");
+
+        root.querySelector("#removeCurrentFileBtn").onclick =
+            () => this.onRemoveFile(assignment.id);
+    }
+
+    attachEvents() {
+        const root = this.parentElement;
+        const modal = root.querySelector("#assignmentModal");
+        const courseFilter = root.querySelector("#courseFilter");
+        const assignmentCourse = root.querySelector("#assignmentCourse");
+
+        // Show only the current student's courses.
+        this.courses.forEach(course => {
+            const label =
+                `${course.courseCode} - ${course.courseName}`;
+
+            courseFilter.add(new Option(label, course.id));
+            assignmentCourse.add(new Option(label, course.id));
+        });
+
+        assignmentCourse.disabled = this.courses.length === 0;
+
+        const courseId = new URLSearchParams(
+            location.search
+        ).get("course");
+
+        if (this.courses.some(course => course.id === courseId)) {
+            courseFilter.value = courseId;
+        }
+
+        courseFilter.onchange =
+            () => this.renderAssignments();
+
+        root.querySelector("#statusFilter").onchange =
+            () => this.renderAssignments();
+
+        root.querySelector("#sortOrder").onchange =
+            () => this.renderAssignments();
+
+        // Prepare the form for adding or editing.
+        modal.addEventListener("show.bs.modal", event => {
+            const id = event.relatedTarget?.dataset.id;
+
+            const assignment = this.assignments.find(
+                item => item.id === id
+            );
+
+            this.editingId = assignment?.id || null;
+
+            root.querySelector("#assignmentModalLabel").textContent =
+                assignment ? "Edit Assignment" : "New Assignment";
+
+            root.querySelector("#assignmentTitle").value =
+                assignment?.title || "";
+
+            assignmentCourse.value =
+                assignment?.courseId ||
+                courseFilter.value ||
+                (this.courses.length === 1
+                    ? this.courses[0].id
+                    : "");
+
+            root.querySelector("#assignmentDueDate").value =
+                this.dateForInput(assignment?.dueDate);
+
+            root.querySelector("#assignmentPriority").value =
+                assignment?.priority || "Medium";
+
+            root.querySelector("#assignmentStatus").value =
+                assignment?.status || "Not Started";
+
+            root.querySelector("#assignmentDescription").value =
+                assignment?.description || "";
+
+            root.querySelector("#assignmentFile").value = "";
+
+            this.showCurrentFile(assignment);
+            this.showMessage("", "danger", true);
+        });
+
+        modal.addEventListener("hidden.bs.modal", () => {
+            this.editingId = null;
+            root.querySelector("#assignmentFile").value = "";
+        });
+
+        root.querySelector("#saveAssignmentBtn").onclick =
+            () => this.onSaveAssignment();
+
+        if (this.loadError) {
+            this.showMessage(this.loadError);
+        }
+
+        this.renderAssignments();
+
+        if (
+            new URLSearchParams(location.search).get("new") === "1"
+        ) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    }
+
+    addButton(parent, text, style, onClick = null) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = `btn btn-sm btn-${style}`;
+        button.textContent = text;
+
+        if (onClick) {
+            button.onclick = onClick;
+        }
+
+        parent.append(button);
+        return button;
+    }
+
+    renderAssignments() {
+        const root = this.parentElement;
+        const list = root.querySelector("#assignmentList");
+
+        if (
+            !list ||
+            !currentUser ||
+            currentUser.uid !== this.userId
+        ) return;
+
+        list.replaceChildren();
+        if (this.loadError) return;
+
+        const courseId =
+            root.querySelector("#courseFilter").value;
+
+        const status =
+            root.querySelector("#statusFilter").value;
+
+        const order =
+            root.querySelector("#sortOrder").value;
+
+        const rank = {
+            High: 0,
+            Medium: 1,
+            Low: 2
+        };
+
+        // Filter assignments by course and status.
+        const items = this.assignments.filter(item =>
+            (!courseId || item.courseId === courseId) &&
+            (!status || item.status === status)
+        );
+
+        // Sort assignments by priority or due date.
+        items.sort((a, b) => {
+            const aDate =
+                this.getDate(a.dueDate)?.getTime() ?? Infinity;
+
+            const bDate =
+                this.getDate(b.dueDate)?.getTime() ?? Infinity;
+
+            if (order === "priority") {
+                return (
+                    (rank[a.priority] ?? 3) -
+                    (rank[b.priority] ?? 3)
+                ) || aDate - bDate;
+            }
+
+            return order === "latest"
+                ? bDate - aDate
+                : aDate - bDate;
+        });
+
+        if (!items.length) {
+            const empty = document.createElement("p");
+
+            empty.className =
+                "text-body-secondary mb-0 py-2";
+
+            empty.textContent = this.assignments.length
+                ? "No assignments match these filters."
+                : "No assignments yet.";
+
+            list.append(empty);
             return;
         }
 
-        assignments.forEach(a => {
-            const card = document.createElement("div");
-            card.className = "card shadow-sm mb-3";
-            card.innerHTML = `
-            <div class="card-body">
-                <h5 class="card-title"></h5>
-                <p class="mb-1 text-body-secondary course"></p>
-                <p class="mb-0 small details"></p>
-                <button type="button" class="btn btn-sm btn-outline-secondary mt-2 edit-btn"
-                    data-bs-toggle="modal" data-bs-target="#assignmentModal">Edit</button>
-            </div>`;
+        const courseNames = new Map(
+            this.courses.map(course => [
+                course.id,
+                course.courseCode
+            ])
+        );
 
-            // textContent (not innerHTML) so user-typed text can't inject HTML.
-            card.querySelector(".card-title").textContent = a.title;
-            card.querySelector(".course").textContent = courseNames[a.courseId] || "Unknown course";
-            card.querySelector(".details").textContent =
-                `Due ${a.dueDate.toDate().toLocaleDateString()} · ${a.priority} · ${a.status}`;
-            card.querySelector(".edit-btn").dataset.id = a.id;
+        // Fixed columns keep filenames and buttons aligned.
+        items.forEach(assignment => {
+            const row = document.createElement("div");
 
-            list.appendChild(card);
+            row.className =
+                "row g-3 align-items-center py-3 border-bottom";
+
+            const details = document.createElement("div");
+            details.className = "col-12 col-lg-5";
+            details.style.minWidth = "0";
+
+            const title = document.createElement("h5");
+
+            title.className =
+                "h6 fw-semibold mb-1 text-break";
+
+            title.textContent = assignment.title;
+
+            const info = document.createElement("p");
+
+            info.className =
+                "small text-body-secondary mb-2";
+
+            const due = this.getDate(assignment.dueDate);
+
+            info.textContent =
+                `${courseNames.get(assignment.courseId) || "Unknown course"} · ` +
+                (due
+                    ? `Due ${due.toLocaleDateString()}`
+                    : "No due date");
+
+            const priority = document.createElement("span");
+
+            priority.className = `badge text-bg-${assignment.priority === "High" ? "danger" :
+                    assignment.priority === "Medium" ? "warning" :
+                        "secondary"
+                } me-2`;
+
+            priority.textContent =
+                assignment.priority || "Low";
+
+            const state = document.createElement("span");
+
+            state.className = `badge text-bg-${assignment.status === "Done" ? "success" :
+                    assignment.status === "In Progress" ? "primary" :
+                        "secondary"
+                }`;
+
+            state.textContent =
+                assignment.status || "Not Started";
+
+            details.append(title, info, priority, state);
+
+            // File controls use the same column on every row.
+            const actionsColumn = document.createElement("div");
+
+            actionsColumn.className = "col-12 col-lg-7";
+            actionsColumn.style.minWidth = "0";
+
+            if (this.hasAttachment(assignment)) {
+                const filename = document.createElement("div");
+
+                filename.className =
+                    "small text-body-secondary text-truncate mb-2";
+
+                filename.textContent =
+                    assignment.fileName || "Attached file";
+
+                filename.title = filename.textContent;
+
+                actionsColumn.append(filename);
+            }
+
+            const buttons = document.createElement("div");
+
+            buttons.className =
+                "d-flex flex-wrap align-items-center gap-2";
+
+            if (this.hasAttachment(assignment)) {
+                this.addButton(
+                    buttons,
+                    "View file",
+                    "outline-primary",
+                    () => this.onFileAction(assignment.id, "view")
+                );
+
+                this.addButton(
+                    buttons,
+                    "Download",
+                    "outline-primary",
+                    () => this.onFileAction(assignment.id, "download")
+                );
+
+                this.addButton(
+                    buttons,
+                    "Remove file",
+                    "outline-danger",
+                    () => this.onRemoveFile(assignment.id)
+                );
+            }
+
+            const edit = this.addButton(
+                buttons,
+                "Edit",
+                "outline-secondary"
+            );
+
+            edit.dataset.id = assignment.id;
+            edit.dataset.bsToggle = "modal";
+            edit.dataset.bsTarget = "#assignmentModal";
+
+            actionsColumn.append(buttons);
+
+            row.append(details, actionsColumn);
+            list.append(row);
         });
     }
 
-    async onSaveAssignment() {
-        const title = document.getElementById("assignmentTitle").value;
-        const courseId = document.getElementById("assignmentCourse").value;
-        const dateValue = document.getElementById("assignmentDueDate").value;
+    fileError(error) {
+        if (error?.code === "storage/object-not-found") {
+            return "The file is missing from Storage. Edit this assignment to upload it again.";
+        }
 
-        // Required fields check (the button isn't a form submit, so HTML "required" won't stop it).
-        if (!title.trim() || !courseId || !dateValue) {
-            alert("Please fill in the title, course, and due date.");
+        if (error?.code === "storage/unauthorized") {
+            return "Storage access denied. Check your login and Storage Rules.";
+        }
+
+        return error?.message ||
+            "Could not access the attachment.";
+    }
+
+    // Resolve the saved path for both new and older attachments.
+    getAttachmentPath(assignment) {
+        let path = assignment?.filePath;
+
+        if (!path && assignment?.fileURL) {
+            const url = new URL(assignment.fileURL);
+
+            const match = url.pathname.match(
+                /^\/v0\/b\/([^/]+)\/o\/(.+)$/
+            );
+
+            if (
+                url.protocol !== "https:" ||
+                url.hostname !== "firebasestorage.googleapis.com" ||
+                !match ||
+                decodeURIComponent(match[1]) !== ref(storage).bucket
+            ) {
+                throw new Error("Unrecognized attachment URL.");
+            }
+
+            path = decodeURIComponent(match[2]);
+        }
+
+        if (
+            !path ||
+            !path.startsWith(`assignment_files/${this.userId}/`)
+        ) {
+            throw new Error("Attachment not found for this account.");
+        }
+
+        return path;
+    }
+
+    async onFileAction(assignmentId, action) {
+        if (
+            !currentUser ||
+            currentUser.uid !== this.userId ||
+            this.busyFiles.has(assignmentId)
+        ) return;
+
+        this.busyFiles.add(assignmentId);
+        this.showMessage("");
+
+        const inModal = this.parentElement
+            .querySelector("#assignmentModal")
+            .classList.contains("show");
+
+        // Open the View tab during the click to avoid popup blocking.
+        const tab = action === "view"
+            ? window.open("", "_blank")
+            : null;
+
+        if (action === "view" && !tab) {
+            this.showMessage(
+                "Allow pop-ups to view this file.",
+                "warning",
+                inModal
+            );
+
+            this.busyFiles.delete(assignmentId);
+            return;
+        }
+
+        if (tab) {
+            tab.document.title = "Opening attachment";
+            tab.document.body.textContent = "Opening file...";
+        }
+
+        try {
+            if (action === "view") {
+                const assignment = this.assignments.find(
+                    a => a.id === assignmentId
+                );
+
+                if (!assignment) {
+                    throw new Error(
+                        "Assignment not found. Refresh the page."
+                    );
+                }
+
+                const url = await getDownloadURL(
+                    ref(
+                        storage,
+                        this.getAttachmentPath(assignment)
+                    )
+                );
+
+                tab.location.replace(url);
+
+            } else {
+                // Download the file through Firebase Storage.
+                const { blob, fileName } =
+                    await this.controller.getAttachmentBlob(
+                        this.userId,
+                        assignmentId
+                    );
+
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement("a");
+
+                link.href = url;
+                link.download = fileName || "attachment";
+
+                document.body.append(link);
+                link.click();
+                link.remove();
+
+                setTimeout(
+                    () => URL.revokeObjectURL(url),
+                    60000
+                );
+
+                this.showMessage(
+                    "Download started.",
+                    "success",
+                    inModal
+                );
+            }
+
+        } catch (error) {
+            if (tab && !tab.closed) {
+                tab.close();
+            }
+
+            console.error("File action failed:", error);
+
+            this.showMessage(
+                this.fileError(error),
+                "danger",
+                inModal
+            );
+
+        } finally {
+            this.busyFiles.delete(assignmentId);
+        }
+    }
+
+    async onRemoveFile(assignmentId) {
+        if (
+            !currentUser ||
+            currentUser.uid !== this.userId ||
+            this.busyFiles.has(assignmentId)
+        ) return;
+
+        if (!confirm("Remove this attachment from the assignment?")) {
+            return;
+        }
+
+        this.busyFiles.add(assignmentId);
+        this.showMessage("");
+
+        const inModal = this.parentElement
+            .querySelector("#assignmentModal")
+            .classList.contains("show");
+
+        try {
+            await this.controller.removeAttachment(
+                this.userId,
+                assignmentId
+            );
+
+            try {
+                await this.refreshAssignments();
+
+            } catch (refreshError) {
+                console.error(
+                    "File removed; refresh failed:",
+                    refreshError
+                );
+
+                const cached = this.assignments.find(
+                    a => a.id === assignmentId
+                );
+
+                if (cached) {
+                    delete cached.filePath;
+                    delete cached.fileURL;
+                    delete cached.fileName;
+                    delete cached.fileType;
+                }
+
+                this.renderAssignments();
+
+                this.showMessage(
+                    "File removed, but the list could not reload. Refresh the page.",
+                    "warning",
+                    inModal
+                );
+
+                return;
+            }
+
+            if (this.editingId === assignmentId && inModal) {
+                this.parentElement.querySelector(
+                    "#assignmentFile"
+                ).value = "";
+
+                this.showCurrentFile(
+                    this.assignments.find(
+                        a => a.id === assignmentId
+                    )
+                );
+            }
+
+            this.showMessage(
+                "Attachment removed.",
+                "success",
+                inModal
+            );
+
+        } catch (error) {
+            console.error("Removing attachment failed:", error);
+
+            this.showMessage(
+                this.fileError(error),
+                "danger",
+                inModal
+            );
+
+        } finally {
+            this.busyFiles.delete(assignmentId);
+        }
+    }
+
+    async onSaveAssignment() {
+        if (!currentUser || currentUser.uid !== this.userId) {
+            return;
+        }
+
+        const root = this.parentElement;
+
+        const title = root.querySelector(
+            "#assignmentTitle"
+        ).value.trim();
+
+        const courseId = root.querySelector(
+            "#assignmentCourse"
+        ).value;
+
+        const date = root.querySelector(
+            "#assignmentDueDate"
+        ).value;
+
+        const file = root.querySelector(
+            "#assignmentFile"
+        ).files[0] || null;
+
+        const button = root.querySelector(
+            "#saveAssignmentBtn"
+        );
+
+        if (button.disabled) return;
+
+        this.showMessage("", "danger", true);
+
+        if (
+            !title ||
+            !date ||
+            !this.courses.some(c => c.id === courseId)
+        ) {
+            this.showMessage(
+                "Enter a title, course, and due date.",
+                "danger",
+                true
+            );
+
+            return;
+        }
+
+        const allowed = [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+        ];
+
+        if (
+            file &&
+            (
+                !allowed.includes(file.type) ||
+                file.size > 5 * 1024 * 1024
+            )
+        ) {
+            this.showMessage(
+                "Choose a PDF or image smaller than 5 MB.",
+                "danger",
+                true
+            );
+
+            return;
+        }
+
+        const previous = this.assignments.find(
+            a => a.id === this.editingId
+        );
+
+        if (
+            file &&
+            this.hasAttachment(previous) &&
+            !confirm("Replace this assignment's existing file?")
+        ) {
             return;
         }
 
         const assignment = {
-            title: title,
-            courseId: courseId,
-            dueDate: new Date(dateValue + "T00:00"), // local time, not UTC
-            priority: document.getElementById("assignmentPriority").value,
-            status: document.getElementById("assignmentStatus").value,
-            description: document.getElementById("assignmentDescription").value,
-            file: document.getElementById("assignmentFile").files[0] ?? null
+            title,
+            courseId,
+            dueDate: new Date(date + "T00:00:00"),
+
+            priority: root.querySelector(
+                "#assignmentPriority"
+            ).value,
+
+            status: root.querySelector(
+                "#assignmentStatus"
+            ).value,
+
+            description: root.querySelector(
+                "#assignmentDescription"
+            ).value,
+
+            file
         };
 
-        await this.controller.saveAssignment(currentUser.uid, assignment, this.editingId);
-        this.renderAssignments(); // refreshes assignment list view after saving
+        button.disabled = true;
 
-        // Close the modal after saving.
-        bootstrap.Modal.getInstance(document.getElementById("assignmentModal")).hide();
-    }
+        try {
+            const result = await this.controller.saveAssignment(
+                this.userId,
+                assignment,
+                this.editingId
+            );
 
-    async loadCourseOptions() {
-        const select = document.getElementById("assignmentCourse");
+            bootstrap.Modal.getOrCreateInstance(
+                root.querySelector("#assignmentModal")
+            ).hide();
 
-        // Reset to just the placeholder and clear courses from last time the modal opened
-        // to prevent duplicates on reopen
-        select.length = 1;
-        select.value = "";
+            try {
+                await this.refreshAssignments();
 
-        const courses = await this.controller.getCourses(currentUser.uid);
+                this.showMessage(
+                    result.cleanupWarning
+                        ? "Assignment saved, but old Storage cleanup needs attention."
+                        : "Assignment saved.",
+                    result.cleanupWarning
+                        ? "warning"
+                        : "success"
+                );
 
-        courses.forEach(course => {
-            select.add(new Option(`${course.courseCode} - ${course.courseName}`, course.id));
-        });
+            } catch (error) {
+                console.error(
+                    "Assignment saved; refresh failed:",
+                    error
+                );
 
-        // The dropdown gets enabled only if there are courses to pick
-        select.disabled = courses.length === 0;
+                this.showMessage(
+                    "Assignment saved. Refresh the page to update the list.",
+                    "warning"
+                );
+            }
+
+        } catch (error) {
+            console.error("Saving assignment failed:", error);
+
+            this.showMessage(
+                this.fileError(error),
+                "danger",
+                true
+            );
+
+        } finally {
+            button.disabled = false;
+        }
     }
 
     async onLeave() {

@@ -17,27 +17,34 @@ export class CourseView extends AbstractView {
     async onMount() {
         if (!currentUser) return;
 
-        // Get courses for the current Firebase account.
+        // Load courses for the signed-in student.
         this.userId = currentUser.uid;
 
         try {
             this.courses = await this.controller.getCourses(this.userId);
             this.loadError = "";
+
         } catch (error) {
             console.error("Error loading courses:", error);
-            this.loadError = "Could not load courses. Check Firestore and its rules.";
+
+            this.loadError =
+                "Could not load courses. Check Firestore and its rules.";
         }
     }
 
     async updateView() {
         const viewWrapper = document.createElement("div");
+
         const response = await fetch("/view/templates/courses.html", {
             cache: "no-store"
         });
 
-        if (!response.ok) throw new Error("Could not load courses.html");
+        if (!response.ok) {
+            throw new Error("Could not load courses.html");
+        }
 
         viewWrapper.innerHTML = await response.text();
+
         return viewWrapper;
     }
 
@@ -50,6 +57,7 @@ export class CourseView extends AbstractView {
         if (!currentUser || currentUser.uid !== this.userId) return;
 
         list.replaceChildren();
+
         message.classList.toggle("d-none", !this.loadError);
         message.textContent = this.loadError;
 
@@ -57,20 +65,40 @@ export class CourseView extends AbstractView {
 
         if (this.courses.length === 0) {
             const empty = document.createElement("p");
+
             empty.className = "col-12 text-body-secondary";
-            empty.textContent = "No courses yet. Select Add Course to get started.";
+            empty.textContent =
+                "No courses yet. Select Add Course to get started.";
+
             list.append(empty);
             return;
         }
 
-        // Make a Bootstrap card for each saved course.
+        // Create a Bootstrap card for each saved course.
         this.courses.forEach(course => {
             const card = template.content.firstElementChild.cloneNode(true);
 
-            card.querySelector(".course-code").textContent = course.courseCode;
-            card.querySelector(".course-name").textContent = course.courseName;
-            card.querySelector(".course-semester").textContent = course.semester;
-            card.querySelector(".edit-course-button").dataset.courseId = course.id;
+            card.querySelector(".course-code").textContent =
+                course.courseCode;
+
+            card.querySelector(".course-name").textContent =
+                course.courseName;
+
+            card.querySelector(".course-semester").textContent =
+                course.semester;
+
+            // Edit uses the selected course ID.
+            card.querySelector(".edit-course-button").dataset.courseId =
+                course.id;
+
+            // View opens assignments belonging to this course.
+            const viewLink = card.querySelector(".view-course-button");
+
+            const path =
+                `/assignments?course=${encodeURIComponent(course.id)}`;
+
+            viewLink.href = path;
+            viewLink.dataset.path = path;
 
             list.append(card);
         });
@@ -85,25 +113,34 @@ export class CourseView extends AbstractView {
         const saveButton = this.parentElement.querySelector("#saveCourseButton");
         const errorBox = this.parentElement.querySelector("#courseSaveError");
 
-        // Add opens a blank form; Edit fills in the selected course.
+        // Add opens an empty form; Edit loads existing course information.
         modal.addEventListener("show.bs.modal", event => {
             const id = event.relatedTarget?.dataset.courseId;
             const course = this.courses.find(item => item.id === id);
 
             this.courseId = course ? course.id : null;
+
             form.reset();
             errorBox.classList.add("d-none");
+
             title.textContent = course ? "Edit Course" : "Add Course";
 
             if (course) {
-                form.elements.namedItem("courseName").value = course.courseName;
-                form.elements.namedItem("courseCode").value = course.courseCode;
-                form.elements.namedItem("semester").value = course.semester;
+                form.elements.namedItem("courseName").value =
+                    course.courseName;
+
+                form.elements.namedItem("courseCode").value =
+                    course.courseCode;
+
+                form.elements.namedItem("semester").value =
+                    course.semester;
             }
         });
 
+        // Save course information through the Controller.
         form.onsubmit = async event => {
             event.preventDefault();
+
             if (!currentUser || currentUser.uid !== this.userId) return;
 
             saveButton.disabled = true;
@@ -116,17 +153,27 @@ export class CourseView extends AbstractView {
                     semester: form.elements.namedItem("semester").value
                 };
 
-                await this.controller.saveCourse(this.userId, course, this.courseId);
+                await this.controller.saveCourse(
+                    this.userId,
+                    course,
+                    this.courseId
+                );
 
-                // Read the updated list after saving.
+                // Reload the courses after saving.
                 this.courses = await this.controller.getCourses(this.userId);
+
                 this.showCourses();
 
                 bootstrap.Modal.getOrCreateInstance(modal).hide();
+
             } catch (error) {
                 console.error("Error saving course:", error);
-                errorBox.textContent = "Could not save the course. Check Firestore permissions.";
+
+                errorBox.textContent =
+                    "Could not save the course. Check Firestore permissions.";
+
                 errorBox.classList.remove("d-none");
+
             } finally {
                 saveButton.disabled = false;
             }

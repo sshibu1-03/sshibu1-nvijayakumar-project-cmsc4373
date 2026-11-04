@@ -2,82 +2,157 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 mb-4">
     <div>
         <h2 class="mb-1">My Courses</h2>
-        <p class="text-body-secondary mb-0">Organize assignments by class.</p>
+        <p class="text-body-secondary mb-0">
+            Organize assignments by class.
+        </p>
     </div>
 
-    <button id="addCourseButton" type="button" class="btn btn-primary"
-        data-bs-toggle="modal" data-bs-target="#courseModal">
+    <button id="addCourseButton"
+        type="button"
+        class="btn btn-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#courseModal">
         + Add Course
     </button>
 </div>
 
-<!-- CourseView.js fills this area with the student's saved courses. -->
-<div id="courseMessage" class="alert alert-danger d-none" role="alert"></div>
-<div id="courseList" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3"></div>
+<!-- Course list -->
+<div id="courseMessage"
+    class="alert alert-danger d-none"
+    role="alert">
+</div>
 
-<!-- Template for one course card -->
+<div id="courseList"
+    class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+</div>
+
+<!-- Template used for each course card -->
 <template id="courseCardTemplate">
     <div class="col">
         <div class="card h-100 shadow-sm">
             <div class="card-body d-flex flex-column p-4">
+
                 <h5 class="card-title course-code"></h5>
+
                 <p class="card-text course-name"></p>
+
                 <p class="text-body-secondary course-semester"></p>
 
                 <div class="mt-auto d-flex gap-2">
-                    <!-- This line of code will be handled later, thus it is commented out for now -->
-                    <!-- <a class="btn btn-outline-primary" href="/assignments"
-                        data-path="/assignments">View</a> -->
-                    <button type="button" class="btn btn-outline-secondary edit-course-button"
-                        data-bs-toggle="modal" data-bs-target="#courseModal">Edit</button>
+
+                    <!-- Opens assignments filtered to this course -->
+                    <a class="btn btn-outline-primary view-course-button"
+                        href="/assignments"
+                        data-path="/assignments">
+                        View
+                    </a>
+
+                    <!-- Opens the course editing form -->
+                    <button type="button"
+                        class="btn btn-outline-secondary edit-course-button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#courseModal">
+                        Edit
+                    </button>
+
                 </div>
             </div>
         </div>
     </div>
 </template>
 
-<!-- Bootstrap form shared by Add and Edit -->
-<div class="modal fade" id="courseModal" tabindex="-1"
-    aria-labelledby="courseModalLabel" aria-hidden="true">
+<!-- Add/Edit Course modal -->
+<div class="modal fade"
+    id="courseModal"
+    tabindex="-1"
+    aria-labelledby="courseModalLabel"
+    aria-hidden="true">
+
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content rounded-4">
+
             <form id="courseForm">
+
                 <div class="modal-header px-4 py-3">
-                    <h5 class="modal-title" id="courseModalLabel">Add Course</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+                    <h5 class="modal-title" id="courseModalLabel">
+                        Add Course
+                    </h5>
+
+                    <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                    </button>
                 </div>
 
                 <div class="modal-body p-4">
-                    <div id="courseSaveError" class="alert alert-danger d-none" role="alert"></div>
 
+                    <div id="courseSaveError"
+                        class="alert alert-danger d-none"
+                        role="alert">
+                    </div>
+
+                    <!-- Course name -->
                     <div class="mb-3">
-                        <label for="courseName" class="form-label">Course Name</label>
-                        <input id="courseName" name="courseName" class="form-control"
-                            placeholder="Enter course name" maxlength="100" required>
+                        <label for="courseName" class="form-label">
+                            Course Name
+                        </label>
+
+                        <input id="courseName"
+                            name="courseName"
+                            class="form-control"
+                            placeholder="Enter course name"
+                            maxlength="100"
+                            required>
                     </div>
 
                     <div class="row g-3">
+
+                        <!-- Course code -->
                         <div class="col-md-6">
-                            <label for="courseCode" class="form-label">Course Code</label>
-                            <input id="courseCode" name="courseCode" class="form-control"
-                                placeholder="Enter course code" maxlength="30" required>
+                            <label for="courseCode" class="form-label">
+                                Course Code
+                            </label>
+
+                            <input id="courseCode"
+                                name="courseCode"
+                                class="form-control"
+                                placeholder="Enter course code"
+                                maxlength="30"
+                                required>
                         </div>
 
+                        <!-- Semester -->
                         <div class="col-md-6">
-                            <label for="courseSemester" class="form-label">Semester</label>
-                            <input id="courseSemester" name="semester" class="form-control"
-                                placeholder="Enter semester" maxlength="40" required>
+                            <label for="courseSemester" class="form-label">
+                                Semester
+                            </label>
+
+                            <input id="courseSemester"
+                                name="semester"
+                                class="form-control"
+                                placeholder="Enter semester"
+                                maxlength="40"
+                                required>
                         </div>
+
                     </div>
                 </div>
 
                 <div class="modal-footer px-4 py-3">
-                    <button type="button" class="btn btn-outline-secondary"
-                        data-bs-dismiss="modal">Cancel</button>
-                    <button id="saveCourseButton" type="submit"
-                        class="btn btn-primary">Save Course</button>
+                    <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button id="saveCourseButton"
+                        type="submit"
+                        class="btn btn-primary">
+                        Save Course
+                    </button>
                 </div>
+
             </form>
         </div>
     </div>

@@ -1,48 +1,71 @@
 export class Router {
-    // instance variables 
+    // instance variables
     routes = null;
     currentView = null;
 
     constructor(routes) {
         this.routes = routes;
 
-        // Browser back/forward buttons should load a view without refreshing.
+        // Handle the browser's Back and Forward buttons.
         window.onpopstate = () => {
             this.#loadRoute(window.location.pathname);
         };
     }
 
     async navigate(path) {
-        // Only use paths we registered in app.js.
-        const matchedRoute = this.routes.find(route => route.path === path);
-        const nextPath = matchedRoute ? path : this.routes[0].path;
+        // Separate the route from its query parameters.
+        const url = new URL(path, window.location.origin);
 
-        if (window.location.pathname !== nextPath) {
+        const matchedRoute = this.routes.find(
+            route => route.path === url.pathname
+        );
+
+        const routePath = matchedRoute
+            ? url.pathname
+            : this.routes[0].path;
+
+        const nextPath = matchedRoute
+            ? routePath + url.search
+            : routePath;
+
+        // Update the browser URL without reloading the page.
+        if (window.location.pathname + window.location.search !== nextPath) {
             window.history.pushState(null, "", nextPath);
         }
-        await this.#loadRoute(nextPath);
+
+        await this.#loadRoute(routePath);
     }
 
     async #loadRoute(path) {
-        let matchedRoute = this.routes.find(route => route.path === path);
+        let matchedRoute = this.routes.find(
+            route => route.path === path
+        );
 
         if (!matchedRoute) {
-            // Don't set location.pathname here; doing so reloads the whole app.
             console.warn("Route not found:", path);
+
             matchedRoute = this.routes[0];
-            window.history.replaceState(null, "", matchedRoute.path);
+
+            window.history.replaceState(
+                null,
+                "",
+                matchedRoute.path
+            );
         }
 
-        // Leave the old view before opening the new one.
+        // Leave the previous view.
         if (this.currentView) {
             await this.currentView.onLeave();
         }
 
+        // Create the controller and view for the selected route.
         const controller = new matchedRoute.controller();
         const view = new matchedRoute.view(controller);
+
         controller.setView(view);
 
         this.currentView = view;
+
         await view.onMount();
         await view.render();
     }
