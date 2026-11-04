@@ -20,6 +20,10 @@ export class AssignmentController {
         return await this.model.getAssignments(uid);
     }
 
+    async deleteAssignment(uid, assignmentId) {
+        return await this.model.deleteAssignment(uid, assignmentId);
+    }
+
     async getCourses(uid) {
         return await this.courseModel.getCourses(uid);
     }
@@ -30,21 +34,21 @@ export class AssignmentController {
         );
     }
 
-    async getAttachmentUrl(uid, assignmentId) {
+    async getAttachmentUrl(uid, assignmentId, attachmentPath) {
         return await this.model.getAttachmentUrl(
-            uid, assignmentId
+            uid, assignmentId, attachmentPath
         );
     }
 
-    async getAttachmentBlob(uid, assignmentId) {
+    async getAttachmentBlob(uid, assignmentId, attachmentPath) {
         return await this.model.getAttachmentBlob(
-            uid, assignmentId
+            uid, assignmentId, attachmentPath
         );
     }
 
-    async removeAttachment(uid, assignmentId) {
+    async removeAttachment(uid, assignmentId, attachmentPath) {
         return await this.model.removeAttachment(
-            uid, assignmentId
+            uid, assignmentId, attachmentPath
         );
     }
 }

@@ -1,5 +1,5 @@
 import {
-    collection, doc, getDocs, addDoc, updateDoc, serverTimestamp
+    collection, doc, getDocs, addDoc, updateDoc, serverTimestamp, deleteDoc
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 import { db } from "../Controller/firebase_db.js";
@@ -44,5 +44,9 @@ export class CourseModel {
                 createdAt: serverTimestamp()
             });
         }
+    }
+
+    async deleteCourse(uid, courseId) {
+        await deleteDoc(doc(db, "users", uid, "courses", courseId));
     }
 }

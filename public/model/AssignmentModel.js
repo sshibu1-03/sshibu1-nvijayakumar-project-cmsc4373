@@ -1,6 +1,6 @@
 import {
     collection, doc, getDoc, getDocs, setDoc, updateDoc,
-    deleteField, serverTimestamp
+    deleteField, serverTimestamp, deleteDoc
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 import { db } from "../Controller/firebase_db.js";
@@ -10,6 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
 
 import { storage } from "../Controller/firebase_storage.js";
+
 
 export class AssignmentModel {
 
@@ -48,11 +49,11 @@ export class AssignmentModel {
     }
 
     // Read the saved Storage path, including older file URLs.
-    getFilePath(uid, assignment) {
-        let path = assignment.filePath;
+    getFilePath(uid, attachment, assignmentId = null) {
+        let path = attachment.filePath;
 
-        if (!path && assignment.fileURL) {
-            const url = new URL(assignment.fileURL);
+        if (!path && attachment.fileURL) {
+            const url = new URL(attachment.fileURL);
 
             const match = url.pathname.match(
                 /^\/v0\/b\/([^/]+)\/o\/(.+)$/
@@ -78,7 +79,54 @@ export class AssignmentModel {
             );
         }
 
+        if (
+            assignmentId &&
+            !path.startsWith(
+                `assignment_files/${uid}/${assignmentId}/`
+            )
+        ) {
+            throw new Error(
+                "Attachment does not belong to this assignment."
+            );
+        }
+
         return path;
+    }
+
+    getAttachments(uid, assignment) {
+        if (Array.isArray(assignment.attachments)) {
+            return assignment.attachments.map(attachment => {
+                if (!attachment || typeof attachment !== "object") {
+                    throw new Error("Invalid assignment attachment.");
+                }
+
+                const filePath = this.getFilePath(
+                    uid,
+                    attachment,
+                    assignment.id
+                );
+
+                if (!filePath) {
+                    throw new Error("Assignment attachment has no file.");
+                }
+
+                return { ...attachment, filePath };
+            });
+        }
+
+        const filePath = this.getFilePath(
+            uid,
+            assignment,
+            assignment.id
+        );
+
+        return filePath
+            ? [{
+                fileName: assignment.fileName || "Attached file",
+                fileType: assignment.fileType || "",
+                filePath
+            }]
+            : [];
     }
 
     // Check file type and size before uploading.
@@ -109,7 +157,7 @@ export class AssignmentModel {
             .replace(/[^a-zA-Z0-9._-]/g, "_")
             .slice(-100);
 
-        // Keep filenames unique when uploading or replacing.
+        // Keep filenames unique across uploads.
         const uniqueName =
             `${Date.now()}_${Math.random().toString(36).slice(2)}_${safeName}`;
 
@@ -130,7 +178,7 @@ export class AssignmentModel {
         };
     }
 
-    // Clean up an old file after it has been replaced.
+    // Delete a stored attachment, reporting whether cleanup failed.
     async deleteStoredFile(path) {
         if (!path) return false;
 
@@ -160,6 +208,23 @@ export class AssignmentModel {
             ? await this.getAssignment(uid, assignmentId)
             : null;
 
+        const existingAttachments = previous
+            ? this.getAttachments(uid, previous)
+            : [];
+
+        const files = assignment.files ??
+            (assignment.file ? [assignment.file] : []);
+
+        if (!Array.isArray(files)) {
+            throw new Error("Attachments must be provided as a file list.");
+        }
+
+        if (files.length && existingAttachments.length + files.length > 5) {
+            throw new Error("An assignment can have up to 5 attachments.");
+        }
+
+        files.forEach(file => this.validateFile(file));
+
         const data = {
             uid,
             title: assignment.title.trim(),
@@ -170,33 +235,28 @@ export class AssignmentModel {
             description: (assignment.description || "").trim()
         };
 
-        let newPath = null;
-        let oldPath = null;
-
-        if (assignment.file) {
-            oldPath = previous
-                ? this.getFilePath(uid, previous)
-                : null;
-
-            const fileData = await this.uploadFile(
-                uid,
-                documentRef.id,
-                assignment.file
-            );
-
-            newPath = fileData.filePath;
-
-            Object.assign(data, fileData);
-
-            // Clear the older URL when replacing an attachment.
-            if (editing) {
-                data.fileURL = deleteField();
-            }
-        }
+        const uploadedAttachments = [];
 
         try {
+            for (const file of files) {
+                uploadedAttachments.push(
+                    await this.uploadFile(uid, documentRef.id, file)
+                );
+            }
+
+            data.attachments = [
+                ...existingAttachments,
+                ...uploadedAttachments
+            ];
+
             if (editing) {
-                await updateDoc(documentRef, data);
+                await updateDoc(documentRef, {
+                    ...data,
+                    fileName: deleteField(),
+                    fileType: deleteField(),
+                    filePath: deleteField(),
+                    fileURL: deleteField()
+                });
 
             } else {
                 await setDoc(documentRef, {
@@ -206,93 +266,103 @@ export class AssignmentModel {
             }
 
         } catch (error) {
-            // Remove the new upload if saving the assignment fails.
-            if (newPath) {
-                await this.deleteStoredFile(newPath);
+            // Remove any new uploads if a later upload or save fails.
+            const cleanupWarnings = await Promise.all(
+                uploadedAttachments.map(item =>
+                    this.deleteStoredFile(item.filePath)
+                )
+            );
+
+            if (cleanupWarnings.some(Boolean)) {
+                console.warn(
+                    "One or more new attachments could not be cleaned up."
+                );
             }
 
             throw error;
         }
 
-        // Remove the old file only after the new file is saved.
-        const cleanupWarning = Boolean(
-            newPath &&
-            oldPath &&
-            oldPath !== newPath &&
-            await this.deleteStoredFile(oldPath)
-        );
-
         return {
             id: documentRef.id,
-            cleanupWarning
+            cleanupWarning: false
         };
     }
 
     // Retrieve the attachment URL for viewing.
-    async getAttachmentUrl(uid, assignmentId) {
+    async getAttachmentUrl(uid, assignmentId, attachmentPath = null) {
         const assignment = await this.getAssignment(
             uid,
             assignmentId
         );
 
-        const path = this.getFilePath(uid, assignment);
+        const attachments = this.getAttachments(uid, assignment);
+        const attachment = attachmentPath
+            ? attachments.find(item => item.filePath === attachmentPath)
+            : attachments[0];
 
-        if (!path) {
-            throw new Error("This assignment has no attachment.");
+        if (!attachment) {
+            throw new Error("Assignment attachment not found.");
         }
 
-        return await getDownloadURL(ref(storage, path));
+        return await getDownloadURL(ref(storage, attachment.filePath));
     }
 
     // Retrieve file data for downloading.
-    async getAttachmentBlob(uid, assignmentId) {
+    async getAttachmentBlob(uid, assignmentId, attachmentPath = null) {
         const assignment = await this.getAssignment(
             uid,
             assignmentId
         );
 
-        const path = this.getFilePath(uid, assignment);
+        const attachments = this.getAttachments(uid, assignment);
+        const attachment = attachmentPath
+            ? attachments.find(item => item.filePath === attachmentPath)
+            : attachments[0];
 
-        if (!path) {
-            throw new Error("This assignment has no attachment.");
+        if (!attachment) {
+            throw new Error("Assignment attachment not found.");
         }
 
         const blob = await getBlob(
-            ref(storage, path),
+            ref(storage, attachment.filePath),
             5 * 1024 * 1024
         );
 
         return {
             blob,
-            fileName: assignment.fileName || "attachment"
+            fileName: attachment.fileName || "attachment"
         };
     }
 
     // Delete the attachment without deleting the assignment.
-    async removeAttachment(uid, assignmentId) {
+    async removeAttachment(uid, assignmentId, attachmentPath = null) {
         const assignment = await this.getAssignment(
             uid,
             assignmentId
         );
 
-        const path = this.getFilePath(uid, assignment);
+        const attachments = this.getAttachments(uid, assignment);
+        const attachment = attachmentPath
+            ? attachments.find(item => item.filePath === attachmentPath)
+            : attachments[0];
 
-        if (!path) {
+        if (!attachment) {
             return { cleanupWarning: false };
         }
 
-        // Delete the actual file from Firebase Storage first.
+        // Keep the Firestore reference if Storage refuses to delete the file.
         try {
-            await deleteObject(ref(storage, path));
-
+            await deleteObject(ref(storage, attachment.filePath));
         } catch (error) {
             if (error.code !== "storage/object-not-found") {
                 throw error;
             }
         }
 
-        // Remove its reference from Firestore.
         await updateDoc(this.getDocument(uid, assignmentId), {
+            attachments: attachments.filter(
+                item => item.filePath !== attachment.filePath
+            ),
             fileName: deleteField(),
             fileType: deleteField(),
             filePath: deleteField(),
@@ -300,5 +370,22 @@ export class AssignmentModel {
         });
 
         return { cleanupWarning: false };
+    }
+
+    async deleteAssignment(uid, assignmentId) {
+        const assignment = await this.getAssignment(uid, assignmentId);
+        const attachments = this.getAttachments(uid, assignment);
+
+        await deleteDoc(this.getDocument(uid, assignmentId));
+
+        const cleanupWarnings = await Promise.all(
+            attachments.map(item =>
+                this.deleteStoredFile(item.filePath)
+            )
+        );
+
+        return {
+            cleanupWarning: cleanupWarnings.some(Boolean)
+        }
     }
 }

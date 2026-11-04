@@ -84,8 +84,26 @@ export class AssignmentView extends AbstractView {
 
     hasAttachment(assignment) {
         return Boolean(
-            assignment?.filePath || assignment?.fileURL
+            assignment?.attachments?.length ||
+            assignment?.filePath ||
+            assignment?.fileURL
         );
+    }
+
+    getAssignmentAttachments(assignment) {
+        if (!assignment) return [];
+
+        const attachments = Array.isArray(assignment.attachments)
+            ? assignment.attachments
+            : this.hasAttachment(assignment)
+                ? [assignment]
+                : [];
+
+        return attachments.map(attachment => ({
+            ...attachment,
+            fileName: attachment.fileName || "Attached file",
+            filePath: this.getAttachmentPath(assignment, attachment)
+        }));
     }
 
     async refreshAssignments() {
@@ -98,27 +116,61 @@ export class AssignmentView extends AbstractView {
     showCurrentFile(assignment) {
         const root = this.parentElement;
         const section = root.querySelector("#currentFileSection");
+        const list = root.querySelector("#currentFileList");
 
-        if (!section) return;
+        if (!section || !list) return;
 
-        section.classList.toggle(
-            "d-none",
-            !this.hasAttachment(assignment)
-        );
+        const attachments = this.getAssignmentAttachments(assignment);
+        section.classList.toggle("d-none", !attachments.length);
+        list.replaceChildren();
 
-        if (!this.hasAttachment(assignment)) return;
+        attachments.forEach(attachment => {
+            const row = document.createElement("div");
+            row.className =
+                "d-flex flex-wrap justify-content-between align-items-center gap-2";
 
-        root.querySelector("#currentFileName").textContent =
-            assignment.fileName || "Attached file";
+            const name = document.createElement("span");
+            name.className = "small text-break";
+            name.textContent = attachment.fileName;
 
-        root.querySelector("#viewCurrentFileBtn").onclick =
-            () => this.onFileAction(assignment.id, "view");
+            const buttons = document.createElement("div");
+            buttons.className = "d-flex flex-wrap gap-2";
 
-        root.querySelector("#downloadCurrentFileBtn").onclick =
-            () => this.onFileAction(assignment.id, "download");
+            this.addButton(
+                buttons,
+                "View",
+                "outline-primary",
+                () => this.onFileAction(
+                    assignment.id,
+                    "view",
+                    attachment.filePath
+                )
+            );
 
-        root.querySelector("#removeCurrentFileBtn").onclick =
-            () => this.onRemoveFile(assignment.id);
+            this.addButton(
+                buttons,
+                "Download",
+                "outline-primary",
+                () => this.onFileAction(
+                    assignment.id,
+                    "download",
+                    attachment.filePath
+                )
+            );
+
+            this.addButton(
+                buttons,
+                "Remove file",
+                "outline-danger",
+                () => this.onRemoveFile(
+                    assignment.id,
+                    attachment.filePath
+                )
+            );
+
+            row.append(name, buttons);
+            list.append(row);
+        });
     }
 
     attachEvents() {
@@ -341,8 +393,8 @@ export class AssignmentView extends AbstractView {
             const priority = document.createElement("span");
 
             priority.className = `badge text-bg-${assignment.priority === "High" ? "danger" :
-                    assignment.priority === "Medium" ? "warning" :
-                        "secondary"
+                assignment.priority === "Medium" ? "warning" :
+                    "secondary"
                 } me-2`;
 
             priority.textContent =
@@ -351,8 +403,8 @@ export class AssignmentView extends AbstractView {
             const state = document.createElement("span");
 
             state.className = `badge text-bg-${assignment.status === "Done" ? "success" :
-                    assignment.status === "In Progress" ? "primary" :
-                        "secondary"
+                assignment.status === "In Progress" ? "primary" :
+                    "secondary"
                 }`;
 
             state.textContent =
@@ -366,16 +418,58 @@ export class AssignmentView extends AbstractView {
             actionsColumn.className = "col-12 col-lg-7";
             actionsColumn.style.minWidth = "0";
 
-            if (this.hasAttachment(assignment)) {
+            const attachments =
+                this.getAssignmentAttachments(assignment);
+
+            if (attachments.length) {
                 const filename = document.createElement("div");
+                filename.className = "d-flex flex-column gap-2 mb-2";
 
-                filename.className =
-                    "small text-body-secondary text-truncate mb-2";
+                attachments.forEach(attachment => {
+                    const fileRow = document.createElement("div");
+                    fileRow.className =
+                        "d-flex flex-wrap align-items-center gap-2";
 
-                filename.textContent =
-                    assignment.fileName || "Attached file";
+                    const name = document.createElement("span");
+                    name.className =
+                        "small text-body-secondary text-break";
+                    name.textContent = attachment.fileName;
 
-                filename.title = filename.textContent;
+                    this.addButton(
+                        fileRow,
+                        "View file",
+                        "outline-primary",
+                        () => this.onFileAction(
+                            assignment.id,
+                            "view",
+                            attachment.filePath
+                        )
+                    );
+
+                    this.addButton(
+                        fileRow,
+                        "Download",
+                        "outline-primary",
+                        () => this.onFileAction(
+                            assignment.id,
+                            "download",
+                            attachment.filePath
+                        )
+                    );
+
+                    this.addButton(
+                        fileRow,
+                        "Remove file",
+                        "outline-danger",
+                        () => this.onRemoveFile(
+                            assignment.id,
+                            attachment.filePath
+                        )
+                    );
+
+                    fileRow.prepend(name);
+                    filename.append(fileRow);
+                });
 
                 actionsColumn.append(filename);
             }
@@ -384,29 +478,6 @@ export class AssignmentView extends AbstractView {
 
             buttons.className =
                 "d-flex flex-wrap align-items-center gap-2";
-
-            if (this.hasAttachment(assignment)) {
-                this.addButton(
-                    buttons,
-                    "View file",
-                    "outline-primary",
-                    () => this.onFileAction(assignment.id, "view")
-                );
-
-                this.addButton(
-                    buttons,
-                    "Download",
-                    "outline-primary",
-                    () => this.onFileAction(assignment.id, "download")
-                );
-
-                this.addButton(
-                    buttons,
-                    "Remove file",
-                    "outline-danger",
-                    () => this.onRemoveFile(assignment.id)
-                );
-            }
 
             const edit = this.addButton(
                 buttons,
@@ -417,6 +488,13 @@ export class AssignmentView extends AbstractView {
             edit.dataset.id = assignment.id;
             edit.dataset.bsToggle = "modal";
             edit.dataset.bsTarget = "#assignmentModal";
+
+            const deleteButton = this.addButton(
+                buttons,
+                "Delete Assignment",
+                "outline-danger",
+                () => this.onDeleteAssignment(assignment.id)
+            );
 
             actionsColumn.append(buttons);
 
@@ -439,11 +517,11 @@ export class AssignmentView extends AbstractView {
     }
 
     // Resolve the saved path for both new and older attachments.
-    getAttachmentPath(assignment) {
-        let path = assignment?.filePath;
+    getAttachmentPath(assignment, attachment = assignment) {
+        let path = attachment?.filePath;
 
-        if (!path && assignment?.fileURL) {
-            const url = new URL(assignment.fileURL);
+        if (!path && attachment?.fileURL) {
+            const url = new URL(attachment.fileURL);
 
             const match = url.pathname.match(
                 /^\/v0\/b\/([^/]+)\/o\/(.+)$/
@@ -463,15 +541,19 @@ export class AssignmentView extends AbstractView {
 
         if (
             !path ||
-            !path.startsWith(`assignment_files/${this.userId}/`)
+            !path.startsWith(
+                `assignment_files/${this.userId}/${assignment.id}/`
+            )
         ) {
-            throw new Error("Attachment not found for this account.");
+            throw new Error(
+                "Attachment not found for this assignment."
+            );
         }
 
         return path;
     }
 
-    async onFileAction(assignmentId, action) {
+    async onFileAction(assignmentId, action, attachmentPath) {
         if (
             !currentUser ||
             currentUser.uid !== this.userId ||
@@ -521,7 +603,9 @@ export class AssignmentView extends AbstractView {
                 const url = await getDownloadURL(
                     ref(
                         storage,
-                        this.getAttachmentPath(assignment)
+                        this.getAttachmentPath(assignment, {
+                            filePath: attachmentPath
+                        })
                     )
                 );
 
@@ -532,7 +616,8 @@ export class AssignmentView extends AbstractView {
                 const { blob, fileName } =
                     await this.controller.getAttachmentBlob(
                         this.userId,
-                        assignmentId
+                        assignmentId,
+                        attachmentPath
                     );
 
                 const url = URL.createObjectURL(blob);
@@ -576,14 +661,22 @@ export class AssignmentView extends AbstractView {
         }
     }
 
-    async onRemoveFile(assignmentId) {
+    async onRemoveFile(assignmentId, attachmentPath) {
         if (
             !currentUser ||
             currentUser.uid !== this.userId ||
             this.busyFiles.has(assignmentId)
         ) return;
 
-        if (!confirm("Remove this attachment from the assignment?")) {
+        const assignment = this.assignments.find(
+            item => item.id === assignmentId
+        );
+        const attachment = this.getAssignmentAttachments(assignment)
+            .find(item => item.filePath === attachmentPath);
+
+        if (!attachment) return;
+
+        if (!confirm(`Remove "${attachment.fileName}" from this assignment?`)) {
             return;
         }
 
@@ -597,7 +690,8 @@ export class AssignmentView extends AbstractView {
         try {
             await this.controller.removeAttachment(
                 this.userId,
-                assignmentId
+                assignmentId,
+                attachmentPath
             );
 
             try {
@@ -614,13 +708,20 @@ export class AssignmentView extends AbstractView {
                 );
 
                 if (cached) {
-                    delete cached.filePath;
-                    delete cached.fileURL;
-                    delete cached.fileName;
-                    delete cached.fileType;
+                    if (Array.isArray(cached.attachments)) {
+                        cached.attachments = cached.attachments.filter(
+                            item => item.filePath !== attachmentPath
+                        );
+                    } else {
+                        delete cached.filePath;
+                        delete cached.fileURL;
+                        delete cached.fileName;
+                        delete cached.fileType;
+                    }
                 }
 
                 this.renderAssignments();
+                this.showCurrentFile(cached);
 
                 this.showMessage(
                     "File removed, but the list could not reload. Refresh the page.",
@@ -653,7 +754,7 @@ export class AssignmentView extends AbstractView {
             console.error("Removing attachment failed:", error);
 
             this.showMessage(
-                this.fileError(error),
+                "Could not complete attachment removal. Refresh and try again.",
                 "danger",
                 inModal
             );
@@ -682,9 +783,9 @@ export class AssignmentView extends AbstractView {
             "#assignmentDueDate"
         ).value;
 
-        const file = root.querySelector(
-            "#assignmentFile"
-        ).files[0] || null;
+        const files = Array.from(
+            root.querySelector("#assignmentFile").files || []
+        );
 
         const button = root.querySelector(
             "#saveAssignmentBtn"
@@ -716,31 +817,24 @@ export class AssignmentView extends AbstractView {
             "image/gif"
         ];
 
-        if (
-            file &&
-            (
-                !allowed.includes(file.type) ||
-                file.size > 5 * 1024 * 1024
-            )
-        ) {
+        const previous = this.assignments.find(
+            item => item.id === this.editingId
+        );
+        const existingAttachmentCount =
+            this.getAssignmentAttachments(previous).length;
+        const tooManyAttachments =
+            existingAttachmentCount + files.length > 5;
+        const invalidFile = files.some(file =>
+            !allowed.includes(file.type) ||
+            file.size > 5 * 1024 * 1024
+        );
+
+        if (tooManyAttachments || invalidFile) {
             this.showMessage(
-                "Choose a PDF or image smaller than 5 MB.",
+                "An assignment can have up to 5 PDF or image attachments, each smaller than 5 MiB.",
                 "danger",
                 true
             );
-
-            return;
-        }
-
-        const previous = this.assignments.find(
-            a => a.id === this.editingId
-        );
-
-        if (
-            file &&
-            this.hasAttachment(previous) &&
-            !confirm("Replace this assignment's existing file?")
-        ) {
             return;
         }
 
@@ -761,7 +855,7 @@ export class AssignmentView extends AbstractView {
                 "#assignmentDescription"
             ).value,
 
-            file
+            files
         };
 
         button.disabled = true;
@@ -817,5 +911,47 @@ export class AssignmentView extends AbstractView {
 
     async onLeave() {
         console.log("AssignmentView.onLeave() called");
+    }
+
+    async onDeleteAssignment(assignmentId) {
+        const assignment = this.assignments.find(
+            item => item.id === assignmentId
+        );
+
+        if (!assignment) return;
+
+        if (!confirm(`Are you sure you want to permanently delete "${assignment.title}"?`)) {
+            return;
+        }
+
+        try {
+            const result = await this.controller.deleteAssignment(
+                this.userId,
+                assignmentId
+            );
+
+            // If the assignment list fails to refresh, show error messages
+            try {
+                await this.refreshAssignments();
+            } catch (error) {
+                console.error("Assignment deleted; list refresh failed:", error);
+                this.showMessage(
+                    "Assignment deleted, but the list could not reload. Refresh the page.",
+                    "warning"
+                );
+                return;
+            }
+
+            // Warn if Firebase Storage couldn't delete one or more attached files.
+            this.showMessage(
+                result.cleanupWarning
+                    ? "Assignment deleted, but one or more attached files could not be removed."
+                    : "Assignment deleted.",
+                result.cleanupWarning ? "warning" : "success"
+            );
+        } catch (error) {
+            console.error("Deleting assignment failed:", error);
+            this.showMessage("Could not delete the assignment. Please try again.");
+        }
     }
 }

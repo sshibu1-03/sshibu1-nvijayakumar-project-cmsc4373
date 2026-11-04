@@ -91,6 +91,9 @@ export class CourseView extends AbstractView {
             card.querySelector(".edit-course-button").dataset.courseId =
                 course.id;
 
+            card.querySelector(".delete-course-button").dataset.courseId =
+                course.id;
+
             // View opens assignments belonging to this course.
             const viewLink = card.querySelector(".view-course-button");
 
@@ -112,6 +115,47 @@ export class CourseView extends AbstractView {
         const title = this.parentElement.querySelector("#courseModalLabel");
         const saveButton = this.parentElement.querySelector("#saveCourseButton");
         const errorBox = this.parentElement.querySelector("#courseSaveError");
+        const courseList = this.parentElement.querySelector("#courseList");
+
+        courseList.addEventListener("click", async event => {
+            const button = event.target.closest(".delete-course-button");
+            if (!button || !currentUser || currentUser.uid !== this.userId) return;
+
+            const course = this.courses.find(
+                item => item.id === button.dataset.courseId
+            );
+            if (!course) return;
+
+            try {
+                const assignments = await this.controller.getAssignments(this.userId);
+                const linked = assignments.filter(
+                    assignment => assignment.courseId === course.id
+                );
+
+                const message = this.parentElement.querySelector("#courseMessage");
+
+                if (linked.length) {
+                    message.className = "alert alert-danger";
+                    message.textContent =
+                        `Cannot delete ${course.courseCode}: it has ${linked.length} assignment(s). Delete or move them first.`;
+                    return;
+                }
+
+                if (!confirm(`Delete ${course.courseCode} — ${course.courseName}? This cannot be undone.`)) {
+                    return;
+                }
+
+                await this.controller.deleteCourse(this.userId, course.id);
+                this.courses = await this.controller.getCourses(this.userId);
+                this.showCourses();
+            } catch (error) {
+                console.error("Deleting course failed:", error);
+
+                const message = this.parentElement.querySelector("#courseMessage");
+                message.className = "alert alert-danger";
+                message.textContent = "Could not delete the course. Please try again.";
+            }
+        });
 
         // Add opens an empty form; Edit loads existing course information.
         modal.addEventListener("show.bs.modal", event => {
