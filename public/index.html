@@ -1,110 +1,287 @@
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
     <title>StudyFlow</title>
 
     <!-- Bootstrap styles -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script type="module" src="./Controller/app.js?v=studyflow-p1-fix2"></script>
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <!-- Main application -->
+    <script type="module"
+        src="./Controller/app.js?v=studyflow-p1-fix2">
+    </script>
 </head>
 
 <body class="bg-body-tertiary">
-    <!-- Authentication loading spinner -->
-    <div id="spinnerOverlay" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-25 justify-content-center align-items-center" style="z-index: 1100;">
-        <div class="spinner-border text-primary" role="status" aria-label="Loading"></div>
+
+    <!-- Global loading spinner -->
+    <div id="spinnerOverlay"
+        class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-25 justify-content-center align-items-center"
+        style="z-index: 1100;">
+
+        <div class="spinner-border text-primary"
+            role="status"
+            aria-label="Loading">
+        </div>
     </div>
 
-    <!-- App header -->
+    <!-- Application header -->
     <header class="bg-white border-bottom shadow-sm mb-4">
         <div class="container py-3">
+
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+
                 <div>
-                    <h1 id="appHeader" class="h3 fw-bold text-primary mb-0">StudyFlow</h1>
-                    <p class="small text-body-secondary mb-0">AI-Assisted Assignment &amp; Study Planner</p>
+                    <h1 id="appHeader"
+                        class="h3 fw-bold text-primary mb-0">
+                        StudyFlow
+                    </h1>
+
+                    <p class="small text-body-secondary mb-0">
+                        AI-Assisted Assignment &amp; Study Planner
+                    </p>
                 </div>
             </div>
 
-            <!-- Navigation is shown after sign-in -->
-            <div id="navMenuContainer" class="d-none mt-3">
-                <nav class="navbar navbar-expand-lg bg-body-tertiary rounded-3 p-2" aria-label="StudyFlow navigation">
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#studyflowNavbar" aria-controls="studyflowNavbar" aria-expanded="false" aria-label="Toggle navigation">
+            <!-- Navigation appears after sign-in -->
+            <div id="navMenuContainer"
+                class="d-none mt-3">
+
+                <nav class="navbar navbar-expand-lg bg-body-tertiary rounded-3 p-2"
+                    aria-label="StudyFlow navigation">
+
+                    <button
+                        class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#studyflowNavbar"
+                        aria-controls="studyflowNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
                         <span class="navbar-toggler-icon"></span>
                     </button>
-                    <div class="collapse navbar-collapse" id="studyflowNavbar">
+
+                    <div class="collapse navbar-collapse"
+                        id="studyflowNavbar">
+
                         <div class="navbar-nav gap-2 me-auto">
-                            <!-- SPA navigation -->
-                            <button type="button" class="btn btn-outline-primary" data-path="/">Dashboard</button>
-                            <button type="button" class="btn btn-outline-primary" data-path="/courses">Courses</button>
-                            <button type="button" class="btn btn-outline-primary" data-path="/assignments">Assignments</button>
-                            <button type="button" class="btn btn-outline-primary" data-path="/profile">Profile</button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary"
+                                data-path="/">
+                                Dashboard
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary"
+                                data-path="/courses">
+                                Courses
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary"
+                                data-path="/assignments">
+                                Assignments
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary"
+                                data-path="/study-plans">
+                                Study Plans
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary"
+                                data-path="/profile">
+                                Profile
+                            </button>
+
                         </div>
-                        <button id="logoutButton" type="button" class="btn btn-outline-danger mt-2 mt-lg-0">Logout</button>
+
+                        <button id="logoutButton"
+                            type="button"
+                            class="btn btn-outline-danger mt-2 mt-lg-0">
+                            Logout
+                        </button>
                     </div>
                 </nav>
             </div>
+
         </div>
     </header>
 
     <main class="container pb-5">
+
         <!-- Login form -->
-        <div id="loginDiv" class="d-none row justify-content-center">
+        <div id="loginDiv"
+            class="d-none row justify-content-center">
+
             <div class="col-md-8 col-lg-5">
+
                 <div class="card border-0 shadow-sm rounded-4">
                     <div class="card-body p-4 p-lg-5">
-                        <h2 class="h3 fw-bold mb-2">Welcome back</h2>
-                        <p class="text-body-secondary mb-4">Sign in to organize your classes and assignments.</p>
+
+                        <h2 class="h3 fw-bold mb-2">
+                            Welcome back
+                        </h2>
+
+                        <p class="text-body-secondary mb-4">
+                            Sign in to organize your classes and assignments.
+                        </p>
+
                         <form name="loginForm">
+
                             <div class="mb-3">
-                                <label for="loginEmail" class="form-label">Email</label>
-                                <input id="loginEmail" name="email" type="email" class="form-control" placeholder="Enter your email" required>
+                                <label for="loginEmail"
+                                    class="form-label">
+                                    Email
+                                </label>
+
+                                <input
+                                    id="loginEmail"
+                                    name="email"
+                                    type="email"
+                                    class="form-control"
+                                    placeholder="Enter your email"
+                                    required>
                             </div>
+
                             <div class="mb-3">
-                                <label for="loginPassword" class="form-label">Password</label>
-                                <input id="loginPassword" name="password" type="password" class="form-control" placeholder="Enter your password" minlength="6" required>
+                                <label for="loginPassword"
+                                    class="form-label">
+                                    Password
+                                </label>
+
+                                <input
+                                    id="loginPassword"
+                                    name="password"
+                                    type="password"
+                                    class="form-control"
+                                    minlength="6"
+                                    required>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100">Login</button>
+
+                            <button type="submit"
+                                class="btn btn-primary w-100">
+                                Login
+                            </button>
                         </form>
-                        <button id="goToCreateAccount" type="button" class="btn btn-outline-primary w-100 mt-3">Create New Account</button>
+
+                        <button id="goToCreateAccount"
+                            type="button"
+                            class="btn btn-outline-primary w-100 mt-3">
+                            Create New Account
+                        </button>
+
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Registration form -->
-        <div id="createAccountDiv" class="d-none row justify-content-center">
+        <div id="createAccountDiv"
+            class="d-none row justify-content-center">
+
             <div class="col-md-8 col-lg-5">
+
                 <div class="card border-0 shadow-sm rounded-4">
                     <div class="card-body p-4 p-lg-5">
-                        <h2 class="h3 fw-bold mb-2">Create Student Account</h2>
-                        <p class="text-body-secondary mb-4">Set up your StudyFlow account.</p>
+
+                        <h2 class="h3 fw-bold mb-2">
+                            Create Student Account
+                        </h2>
+
+                        <p class="text-body-secondary mb-4">
+                            Set up your StudyFlow account.
+                        </p>
+
                         <form name="createAccountForm">
+
                             <div class="mb-3">
-                                <label for="signupEmail" class="form-label">Email</label>
-                                <input id="signupEmail" name="email" type="email" class="form-control" required>
+                                <label for="signupEmail"
+                                    class="form-label">
+                                    Email
+                                </label>
+
+                                <input
+                                    id="signupEmail"
+                                    name="email"
+                                    type="email"
+                                    class="form-control"
+                                    required>
                             </div>
+
                             <div class="mb-3">
-                                <label for="signupEmailConfirm" class="form-label">Confirm Email</label>
-                                <input id="signupEmailConfirm" name="emailConfirm" type="email" class="form-control" required>
+                                <label for="signupEmailConfirm"
+                                    class="form-label">
+                                    Confirm Email
+                                </label>
+
+                                <input
+                                    id="signupEmailConfirm"
+                                    name="emailConfirm"
+                                    type="email"
+                                    class="form-control"
+                                    required>
                             </div>
+
                             <div class="mb-3">
-                                <label for="signupPassword" class="form-label">Password</label>
-                                <input id="signupPassword" name="password" type="password" class="form-control" minlength="6" required>
+                                <label for="signupPassword"
+                                    class="form-label">
+                                    Password
+                                </label>
+
+                                <input
+                                    id="signupPassword"
+                                    name="password"
+                                    type="password"
+                                    class="form-control"
+                                    minlength="6"
+                                    required>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100">Sign Up</button>
+
+                            <button type="submit"
+                                class="btn btn-primary w-100">
+                                Sign Up
+                            </button>
+
                         </form>
-                        <button id="goToLogin" type="button" class="btn btn-outline-secondary w-100 mt-3">Back to Login</button>
+
+                        <button id="goToLogin"
+                            type="button"
+                            class="btn btn-outline-secondary w-100 mt-3">
+                            Back to Login
+                        </button>
+
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Router loads pages here -->
+        <!-- SPA content loads here -->
         <div id="spaRoot" class="d-none"></div>
+
     </main>
 
     <!-- Bootstrap interactive components -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
+    </script>
+
 </body>
+
 </html>

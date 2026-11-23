@@ -858,6 +858,13 @@ export class AssignmentView extends AbstractView {
             files
         };
 
+        // Include the generated AI plan when saving this assignment.
+        const stagedPlan = root.querySelector("#assignmentModal")?.__studyFlowAIPlan;
+
+        if (stagedPlan) {
+            assignment.aiPlan = stagedPlan;
+        }
+
         button.disabled = true;
 
         try {

@@ -1,0 +1,74 @@
+<!-- Saved study plans have their own page. -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 mb-4">
+    <div>
+        <h2 class="mb-1">My Study Plans</h2>
+
+        <p class="text-body-secondary mb-0">
+            View the AI study plans saved with your assignments.
+        </p>
+    </div>
+
+    <a class="btn btn-outline-primary"
+        href="/assignments"
+        data-path="/assignments">
+        Go to Assignments
+    </a>
+</div>
+
+<div id="studyPlansMessage"
+    class="alert alert-danger d-none"
+    role="alert">
+</div>
+
+<div class="row g-3 align-items-start">
+
+    <!-- List of saved study plans -->
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm">
+
+            <div class="card-body pb-2">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h3 class="h6 fw-semibold mb-0">
+                        Saved Plans
+                    </h3>
+
+                    <span id="studyPlansCount"
+                        class="small text-body-secondary">
+                    </span>
+                </div>
+
+                <label for="studyPlanSearch"
+                    class="visually-hidden">
+                    Search study plans
+                </label>
+
+                <input id="studyPlanSearch"
+                    type="search"
+                    class="form-control mb-2"
+                    placeholder="Search by assignment or course">
+            </div>
+
+            <div id="studyPlanList"
+                class="list-group list-group-flush">
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Selected study plan -->
+    <div class="col-12 col-lg-8">
+        <section class="card shadow-sm"
+            aria-label="Selected study plan">
+
+            <div id="studyPlanDetails"
+                class="card-body p-4">
+
+                <p class="text-body-secondary">
+                    Select a plan to view its steps.
+                </p>
+
+            </div>
+        </section>
+    </div>
+
+</div>

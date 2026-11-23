@@ -235,6 +235,14 @@ export class AssignmentModel {
             description: (assignment.description || "").trim()
         };
 
+        // Preserve an AI study plan when one is provided.
+        if (assignment.aiPlan) {
+            data.aiPlan = {
+                ...assignment.aiPlan,
+                savedAt: serverTimestamp()
+            };
+        }
+
         const uploadedAttachments = [];
 
         try {

@@ -2,19 +2,23 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 mb-4">
     <div>
         <h2 class="mb-1">Assignments</h2>
+
         <p class="text-body-secondary mb-0">
             See your work and upcoming deadlines.
         </p>
     </div>
 
-    <button type="button" class="btn btn-primary"
-        data-bs-toggle="modal" data-bs-target="#assignmentModal">
+    <button type="button"
+        class="btn btn-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#assignmentModal">
         + New Assignment
     </button>
 </div>
 
-<!-- Filters for saved assignments -->
+<!-- Assignment filters -->
 <div class="row g-3 mb-4">
+
     <div class="col-md-4">
         <label for="courseFilter" class="form-label">
             Course
@@ -44,11 +48,20 @@
         </label>
 
         <select id="sortOrder" class="form-select">
-            <option value="due">Due Date (Soonest)</option>
-            <option value="latest">Due Date (Latest)</option>
-            <option value="priority">Priority</option>
+            <option value="due">
+                Due Date (Soonest)
+            </option>
+
+            <option value="latest">
+                Due Date (Latest)
+            </option>
+
+            <option value="priority">
+                Priority
+            </option>
         </select>
     </div>
+
 </div>
 
 <!-- Assignment messages -->
@@ -57,14 +70,14 @@
     role="status">
 </div>
 
-<!-- AssignmentView.js displays the assignment rows here. -->
+<!-- Saved assignments -->
 <div class="card shadow-sm mb-4">
     <div id="assignmentList"
         class="card-body px-4 py-2">
     </div>
 </div>
 
-<!-- Add/Edit Assignment form -->
+<!-- Add/Edit Assignment modal -->
 <div class="modal fade"
     id="assignmentModal"
     tabindex="-1"
@@ -72,10 +85,13 @@
     aria-hidden="true">
 
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
         <div class="modal-content">
 
             <div class="modal-header">
-                <h5 class="modal-title" id="assignmentModalLabel">
+
+                <h5 class="modal-title"
+                    id="assignmentModalLabel">
                     New Assignment
                 </h5>
 
@@ -84,6 +100,7 @@
                     data-bs-dismiss="modal"
                     aria-label="Close">
                 </button>
+
             </div>
 
             <div class="modal-body p-4">
@@ -97,6 +114,7 @@
 
                     <!-- Assignment information -->
                     <div class="col-lg-7">
+
                         <div class="row g-3">
 
                             <div class="col-md-6">
@@ -119,9 +137,11 @@
                                 <select id="assignmentCourse"
                                     class="form-select"
                                     disabled>
+
                                     <option value="">
                                         Select a course
                                     </option>
+
                                 </select>
                             </div>
 
@@ -144,9 +164,15 @@
 
                                 <select id="assignmentPriority"
                                     class="form-select">
+
                                     <option>Low</option>
-                                    <option selected>Medium</option>
+
+                                    <option selected>
+                                        Medium
+                                    </option>
+
                                     <option>High</option>
+
                                 </select>
                             </div>
 
@@ -158,9 +184,19 @@
 
                                 <select id="assignmentStatus"
                                     class="form-select">
-                                    <option>Not Started</option>
-                                    <option>In Progress</option>
-                                    <option>Done</option>
+
+                                    <option>
+                                        Not Started
+                                    </option>
+
+                                    <option>
+                                        In Progress
+                                    </option>
+
+                                    <option>
+                                        Done
+                                    </option>
+
                                 </select>
                             </div>
 
@@ -172,10 +208,11 @@
 
                                 <textarea id="assignmentDescription"
                                     class="form-control"
-                                    rows="3"></textarea>
+                                    rows="3">
+                                </textarea>
                             </div>
 
-                            <!-- Firebase Storage attachments -->
+                            <!-- File attachments -->
                             <div class="col-12">
                                 <label for="assignmentFile"
                                     class="form-label">
@@ -189,15 +226,17 @@
                                     accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
 
                                 <div class="form-text">
-                                    Up to 5 attachments per assignment. PDF or image, each up to 5 MiB.
+                                    Up to 5 attachments per assignment.
+                                    PDF or image, each up to 5 MiB.
                                 </div>
                             </div>
 
-                            <!-- Existing attachment controls -->
+                            <!-- Existing attachments -->
                             <div id="currentFileSection"
                                 class="col-12 d-none">
 
                                 <div class="border rounded p-3">
+
                                     <p class="small fw-semibold mb-2">
                                         Current attachments
                                     </p>
@@ -205,46 +244,68 @@
                                     <div id="currentFileList"
                                         class="d-flex flex-column gap-3">
                                     </div>
+
                                 </div>
+
                             </div>
 
-                            <!-- Gemini integration comes in the final phase. -->
+                            <!-- AI generation -->
                             <div class="col-12">
-                                <button type="button"
-                                    class="btn btn-outline-primary"
-                                    disabled>
+
+                                <button id="generatePlanBtn"
+                                    type="button"
+                                    class="btn btn-outline-primary">
                                     Generate AI Plan
                                 </button>
+
+                                <p class="form-text mb-0">
+                                    Gemini uses the current form and can analyze
+                                    up to two supported PDF/image files
+                                    (3 MiB each).
+                                </p>
+
                             </div>
+
                         </div>
                     </div>
 
-                    <!-- Study-plan layout -->
+                    <!-- AI plan preview -->
                     <div class="col-lg-5">
-                        <div class="card bg-body-tertiary h-100">
-                            <div class="card-body">
-                                <h5>AI Study Plan</h5>
 
-                                <ol class="ps-3">
-                                    <li>Review instructions</li>
-                                    <li>Break work into sections</li>
-                                    <li>Complete first draft</li>
-                                    <li>Check the rubric</li>
-                                    <li>Submit before due date</li>
+                        <div class="card bg-body-tertiary h-100">
+
+                            <div class="card-body">
+
+                                <h5 class="mb-3">
+                                    AI Study Plan
+                                </h5>
+
+                                <p id="aiPlanStatus"
+                                    class="small text-body-secondary mb-3"
+                                    role="status"
+                                    aria-live="polite">
+                                </p>
+
+                                <p id="aiPlanSummary"
+                                    class="small mb-3">
+                                    No AI study plan saved yet.
+                                </p>
+
+                                <ol id="aiPlanSteps"
+                                    class="ps-3 mb-3">
                                 </ol>
 
-                                <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    disabled>
-                                    Save Plan
-                                </button>
                             </div>
+
                         </div>
                     </div>
+
                 </div>
             </div>
 
+            <!-- Save Assignment also saves the AI study plan -->
             <div class="modal-footer">
+
                 <button type="button"
                     class="btn btn-secondary"
                     data-bs-dismiss="modal">
@@ -256,6 +317,7 @@
                     class="btn btn-primary">
                     Save Assignment
                 </button>
+
             </div>
 
         </div>
