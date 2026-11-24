@@ -170,7 +170,7 @@ This includes AI study plan generation and selected application operations.
 - Firebase Storage
 - Firebase AI Logic
 - Firebase App Check
-- Firebase Hosting
+- Firebase Hosting configuration (served locally with the Firebase CLI)
 
 ### AI Technology
 
@@ -344,6 +344,8 @@ firebase login
 
 Sign in with a Google account that has access to the project's Firebase configuration.
 
+If the Firebase CLI reports that your account does not have access to the project, ask a team member to add your Google account to the `sshibu1-cmsc4373-lab1` Firebase project (Firebase Console > Project settings > Users and permissions).
+
 ### Step 4: Start the Application
 
 From the main project folder containing firebase.json, run:
@@ -359,6 +361,20 @@ Open a browser and navigate to:
 http://localhost:5000
 
 StudyFlow should display the login page.
+
+### Step 6: Register Your App Check Debug Token (required for AI study plans)
+
+StudyFlow protects its Gemini requests with Firebase App Check. When the app runs on `localhost`, it uses App Check's debug mode.
+
+1. With StudyFlow open, open the browser's developer Console (F12).
+2. Find the line that begins with `Firebase App Check debug token:` and copy the token.
+3. In the Firebase Console, open App Check, select the Apps tab, open the menu for the StudyFlow web app, and choose Manage debug tokens.
+4. Click Add debug token, paste the token, give it a name (for example, your name and browser), and save.
+5. Reload StudyFlow.
+
+Each browser gets its own token, so repeat this for every browser, incognito window, or computer used for testing. Only someone with access to the Firebase project can register a token, so testers without access should send their token to a team member.
+
+Every other feature (login, courses, assignments, and files) works without this step. Only AI study plan generation requires it.
 
 ### Important Setup Notes
 
@@ -380,11 +396,17 @@ To use a different Firebase project, the Firebase application configuration and 
 
 A demonstration account should be provided for the instructor to test StudyFlow.
 
-**Test Email:** [ENTER_DEMO_EMAIL]
+**Demo Account (Student A)**
 
-**Test Password:** [ENTER_DEMO_PASSWORD]
+- **Test Email:** [ENTER_DEMO_EMAIL]
+- **Test Password:** [ENTER_DEMO_PASSWORD]
 
-Replace these placeholders with the credentials for a dedicated demonstration account before submitting the project.
+**Second Test Account (Student B, for the User Separation test in Section 12)**
+
+- **Test Email:** [ENTER_SECOND_DEMO_EMAIL]
+- **Test Password:** [ENTER_SECOND_DEMO_PASSWORD]
+
+Replace these placeholders with the credentials for dedicated demonstration accounts before submitting the project.
 
 The demonstration account should contain sample data, such as:
 
@@ -631,7 +653,7 @@ This structure helps organize files and separate student data.
 
 ## 11. Security
 
-StudyFlow uses Firebase Authentication and Firebase Security Rules.
+StudyFlow uses Firebase Authentication and Firebase Security Rules. The Security Rules are configured in the Firebase Console for the `sshibu1-cmsc4373-lab1` project; they are not stored as files in this repository.
 
 ### Authentication
 
@@ -641,19 +663,21 @@ Users must sign in before accessing their coursework.
 
 Course and assignment records are organized under each user's UID.
 
-Firestore Security Rules restrict access based on the authenticated user's UID.
+Firestore Security Rules, configured in the Firebase Console, restrict access based on the authenticated user's UID.
+
+The application code also checks that the signed-in user's UID matches the requested records before reading them.
 
 ### Firebase Storage Security
 
 Assignment attachments are stored in user-specific folders.
 
-Firebase Storage Security Rules restrict access to the corresponding signed-in user's UID.
+Firebase Storage Security Rules, configured in the Firebase Console, restrict access to the corresponding signed-in user's UID.
 
 ### Firebase App Check
 
 Firebase App Check protects Firebase AI Logic requests from unauthorized application access.
 
-A debug provider is used for local development.
+A debug provider is used for local development. Each browser's debug token must be registered in the Firebase Console (see Section 6, Step 6).
 
 Debug tokens must not be committed to GitHub or included in publicly shared source code.
 
@@ -770,7 +794,7 @@ Verify that:
 - A course is selected.
 - A due date is entered.
 - Firebase AI Logic is enabled.
-- Firebase App Check is correctly configured.
+- Firebase App Check is correctly configured, and this browser's debug token is registered (see Section 6, Step 6). Console errors mentioning `appCheck/fetch-status-error` or "App Check token is invalid" mean the token is not registered.
 - The Gemini model is available.
 
 Check the browser Console for additional errors.
@@ -845,8 +869,6 @@ StudyFlow uses Firebase AI Logic directly from its web application.
 The current implementation does not include custom Cloud Functions source code.
 
 The team should confirm with the instructor whether Cloud Functions are separately required for the final project.
-
-The development script apply-ai-save-fix.cjs was used for a one-time code update and is not required to run StudyFlow.
 
 This application is intended as a student coursework management and study-planning tool.
 
